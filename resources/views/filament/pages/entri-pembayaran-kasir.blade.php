@@ -116,7 +116,7 @@
             @endif
 
             @if ($galat)
-                <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <div role="alert" class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                     {{ $galat }}
                 </div>
             @endif
@@ -137,14 +137,16 @@
 
                     <div class="p-5">
                         {{-- Tabs --}}
-                        <div class="inline-flex rounded-lg bg-gray-100 p-1 text-sm dark:bg-gray-800" role="tablist">
-                            <button type="button" @click="tab = 'spp'"
+                        <div class="inline-flex rounded-lg bg-gray-100 p-1 text-sm dark:bg-gray-800" role="tablist" aria-label="Jenis tagihan">
+                            <button type="button" id="kasir-tab-spp" role="tab" aria-controls="kasir-panel-spp"
+                                :aria-selected="tab === 'spp' ? 'true' : 'false'" @click="tab = 'spp'"
                                 :class="tab === 'spp' ? 'bg-white shadow-sm font-medium text-gray-900 dark:bg-gray-950 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
                                 class="flex items-center gap-2 rounded-md px-4 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
                                 Biaya Bulanan
                                 <span :class="selected.length ? '' : 'hidden'" x-cloak class="rounded-full bg-primary-600 px-1.5 text-xs text-white" x-text="selected.length"></span>
                             </button>
-                            <button type="button" @click="tab = 'lain'"
+                            <button type="button" id="kasir-tab-lain" role="tab" aria-controls="kasir-panel-lain"
+                                :aria-selected="tab === 'lain' ? 'true' : 'false'" @click="tab = 'lain'"
                                 :class="tab === 'lain' ? 'bg-white shadow-sm font-medium text-gray-900 dark:bg-gray-950 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
                                 class="flex items-center gap-2 rounded-md px-4 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
                                 Biaya Sekali Bayar
@@ -153,7 +155,7 @@
                         </div>
 
                         {{-- SPP & Tarif Bulanan --}}
-                        <div :class="tab === 'spp' ? '' : 'hidden'" class="mt-5 space-y-6">
+                        <div id="kasir-panel-spp" role="tabpanel" aria-labelledby="kasir-tab-spp" :class="tab === 'spp' ? '' : 'hidden'" class="mt-5 space-y-6">
                             <template x-for="(grupBulanan, gIndex) in monthlyGroups" :key="grupBulanan.id">
                                 <div :class="gIndex > 0 ? 'border-t border-gray-200 pt-5 dark:border-gray-800' : ''">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -273,12 +275,13 @@
                 </aside>
 
                 {{-- Payment modal --}}
-                <div :class="bayar ? '' : 'hidden'" x-cloak @click.self="bayar = false"
+                <div :class="bayar ? '' : 'hidden'" x-cloak @click.self="bayar = false" @keydown.escape.window="bayar = false"
+                    role="dialog" aria-modal="true" aria-labelledby="kasir-modal-title"
                     class="fixed inset-0 z-50 flex items-end justify-center bg-gray-950/60 p-4 sm:items-center">
                     <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900">
                         <div class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
                             <div class="min-w-0">
-                                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Konfirmasi Pembayaran</h3>
+                                <h3 id="kasir-modal-title" class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Konfirmasi Pembayaran</h3>
                                 <p class="mt-1 truncate text-lg font-bold text-gray-950 dark:text-white">{{ $siswa->nama }}</p>
                                 <p class="mt-0.5 text-xs font-medium text-gray-600 dark:text-gray-300">
                                     {{ $siswa->kelas?->nama_kelas ?: '-' }} &bull; NISN {{ $siswa->nisn ?: '-' }}
@@ -309,8 +312,8 @@
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Metode Pembayaran</label>
-                                <select x-model="metode"
+                                <label for="kasir-metode" class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Metode Pembayaran</label>
+                                <select id="kasir-metode" x-model="metode"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
                                     <option value="Tunai">Tunai</option>
                                     <option value="Transfer Bank">Transfer Bank</option>
@@ -319,14 +322,14 @@
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Tanggal Pembayaran</label>
-                                <input type="date" x-model="tanggal"
+                                <label for="kasir-tanggal" class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Tanggal Pembayaran</label>
+                                <input id="kasir-tanggal" type="date" x-model="tanggal"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Catatan (Opsional)</label>
-                                <textarea x-model="catatan" rows="2" placeholder="Catatan pembayaran..."
+                                <label for="kasir-catatan" class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Catatan (Opsional)</label>
+                                <textarea id="kasir-catatan" x-model="catatan" rows="2" placeholder="Catatan pembayaran..."
                                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-700 dark:bg-gray-950 dark:text-white"></textarea>
                             </div>
                         </div>

@@ -30,7 +30,7 @@
                     <input type="radio" wire:model.live="mode" value="kompetensi">
                     <span class="min-w-0">
                         <span class="block text-[13px] font-semibold text-gray-900 dark:text-white">Kompetensi Keahlian</span>
-                        <span class="mt-0.5 block text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+                        <span class="mt-0.5 block text-xs leading-4 text-gray-500 dark:text-gray-400">
                             Tampilkan semua kelas dalam satu kompetensi keahlian, dari semua tingkat.
                         </span>
                     </span>
@@ -40,7 +40,7 @@
                     <input type="radio" wire:model.live="mode" value="tingkat">
                     <span class="min-w-0">
                         <span class="block text-[13px] font-semibold text-gray-900 dark:text-white">Tingkat Kelas</span>
-                        <span class="mt-0.5 block text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+                        <span class="mt-0.5 block text-xs leading-4 text-gray-500 dark:text-gray-400">
                             Tampilkan semua kelas pada satu tingkat, dari semua kompetensi keahlian.
                         </span>
                     </span>
@@ -70,7 +70,7 @@
                             <input type="radio" wire:model.live="jurusan_id" value="{{ $jurusan->id }}">
                             <span class="min-w-0">
                                 <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{ $jurusan->nama }}</span>
-                                <span class="mt-0.5 block font-mono text-[11px] text-gray-500 dark:text-gray-400">{{ $jurusan->kode }}</span>
+                                <span class="mt-0.5 block font-mono text-xs text-gray-500 dark:text-gray-400">{{ $jurusan->kode }}</span>
                             </span>
                         </label>
                     @empty
@@ -84,7 +84,7 @@
                             <input type="radio" wire:model.live="tingkat" value="{{ $nilai }}">
                             <span class="min-w-0">
                                 <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{ $label }}</span>
-                                <span class="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">Tingkat {{ $nilai }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">Tingkat {{ $nilai }}</span>
                             </span>
                         </label>
                     @endforeach
@@ -111,7 +111,7 @@
                             <span class="min-w-0">
                                 <span class="block text-sm font-semibold text-gray-900 dark:text-white">{{ $kelas->nama_kelas }}</span>
                                 <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{{ $kelas->jurusan?->nama ?? '-' }}</span>
-                                <span class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                                <span class="mt-2 flex flex-wrap items-center gap-2 text-xs">
                                     <span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300 tabular-nums">
                                         {{ $kelas->siswas_count }} siswa aktif
                                     </span>
@@ -159,7 +159,7 @@
 
                 <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
                     <table class="w-full text-left text-sm">
-                        <thead class="bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
+                        <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
                             <tr>
                                 <th class="w-12 px-3 py-2.5 text-center">
                                     <input type="checkbox"

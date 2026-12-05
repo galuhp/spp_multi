@@ -102,8 +102,8 @@
                         </span>
 
                         <span class="min-w-0">
-                            <span class="block truncate text-[11px] font-semibold leading-tight sm:text-sm">{{ $tab['label'] }}</span>
-                            <span class="mt-0.5 hidden truncate text-[11px] font-normal text-slate-600 lg:block dark:text-gray-400">{{ $tab['deskripsi'] }}</span>
+                            <span class="block truncate text-xs font-semibold leading-tight sm:text-sm">{{ $tab['label'] }}</span>
+                            <span class="mt-0.5 hidden truncate text-xs font-normal text-slate-600 lg:block dark:text-gray-400">{{ $tab['deskripsi'] }}</span>
                         </span>
                     </button>
                 @endforeach
@@ -220,7 +220,7 @@
                             </div>
 
                             <p id="tahun_ajaran_id-hint" class="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-gray-400">
-                                Digunakan jika kolom <code class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-white/5 dark:text-gray-300">tahun_ajaran</code> pada berkas dikosongkan.
+                                Digunakan jika kolom <code class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:bg-white/5 dark:text-gray-300">tahun_ajaran</code> pada berkas dikosongkan.
                             </p>
 
                             @error('tahun_ajaran_id')
