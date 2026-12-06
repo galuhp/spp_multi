@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 class ResolveWebTenantContext
@@ -38,6 +39,7 @@ class ResolveWebTenantContext
 
         if ($tenant !== null) {
             TenantContext::set($tenant);
+            URL::defaults(['tenant' => $tenant->slug]);
         }
 
         return $next($request);

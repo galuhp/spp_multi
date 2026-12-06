@@ -7,6 +7,7 @@ use App\Filament\Resources\Siswas\SiswaResource;
 use App\Models\Kelas;
 use App\Models\Spp;
 use App\Models\User;
+use App\Support\TenantContext;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,10 @@ class CreateSiswa extends CreateRecord
             'password' => Hash::make($this->kataSandiAwal),
             'role' => UserRole::Siswa,
         ]);
+
+        if (($tenantId = TenantContext::id()) !== null) {
+            $user->tenants()->syncWithoutDetaching([$tenantId]);
+        }
 
         $data['user_id'] = $user->id;
 

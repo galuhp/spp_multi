@@ -9,6 +9,8 @@ use App\Models\Pembayaran;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\User;
+use App\Support\ImporSiswa\PembacaNilai;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -88,7 +90,7 @@ class SiswaController extends Controller
         ]);
 
         if (! empty($validated['no_telp'])) {
-            $validated['no_telp'] = \App\Support\ImporSiswa\PembacaNilai::normalisasiHp($validated['no_telp']) ?? $validated['no_telp'];
+            $validated['no_telp'] = PembacaNilai::normalisasiHp($validated['no_telp']) ?? $validated['no_telp'];
         }
 
         $userId = null;
@@ -103,6 +105,11 @@ class SiswaController extends Controller
                 'password' => Hash::make($kataSandiAwal),
                 'role' => UserRole::Siswa,
             ]);
+
+            if (($tenantId = TenantContext::id()) !== null) {
+                $user->tenants()->syncWithoutDetaching([$tenantId]);
+            }
+
             $userId = $user->id;
         }
 
@@ -224,7 +231,7 @@ class SiswaController extends Controller
         ]);
 
         if (! empty($validated['no_telp'])) {
-            $validated['no_telp'] = \App\Support\ImporSiswa\PembacaNilai::normalisasiHp($validated['no_telp']) ?? $validated['no_telp'];
+            $validated['no_telp'] = PembacaNilai::normalisasiHp($validated['no_telp']) ?? $validated['no_telp'];
         }
 
         $kelas = Kelas::with('tahunAjaran')->find($validated['kelas_id']);

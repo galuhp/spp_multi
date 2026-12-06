@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\LogAktivitas;
 use App\Models\RolePermission;
 use App\Models\User;
+use App\Support\TenantContext;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -91,11 +92,17 @@ class ManajemenRole extends Page
      */
     public function getRolesProperty(): array
     {
+        $tenantId = TenantContext::id();
+
         return collect(UserRole::cases())
             ->map(fn (UserRole $role): array => [
                 'role' => $role,
                 'label' => $role->label(),
-                'jumlah' => User::query()->where('role', $role->value)->count(),
+                'jumlah' => User::query()
+                    ->where('is_super_admin', false)
+                    ->when($tenantId !== null, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->whereKey($tenantId)))
+                    ->where('role', $role->value)
+                    ->count(),
                 'deskripsi' => match ($role) {
                     UserRole::Admin => 'Akses penuh, termasuk pengaturan sekolah dan manajemen role.',
                     UserRole::Petugas => 'Transaksi pembayaran, laporan, dan kesiswaan.',
@@ -112,8 +119,11 @@ class ManajemenRole extends Page
     public function getUsersProperty(): Collection
     {
         $kataKunci = trim($this->cari);
+        $tenantId = TenantContext::id();
 
         return User::query()
+            ->where('is_super_admin', false)
+            ->when($tenantId !== null, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->whereKey($tenantId)))
             ->when($kataKunci !== '', function ($query) use ($kataKunci): void {
                 $query->where(function ($subquery) use ($kataKunci): void {
                     $subquery->where('name', 'like', "%{$kataKunci}%")
@@ -138,7 +148,13 @@ class ManajemenRole extends Page
             ['role' => ['required', Rule::enum(UserRole::class)]],
         )->validate();
 
-        $user = User::query()->findOrFail($userId);
+        $tenantId = TenantContext::id();
+
+        $user = User::query()
+            ->where('is_super_admin', false)
+            ->when($tenantId !== null, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->whereKey($tenantId)))
+            ->findOrFail($userId);
+
         $roleBaru = UserRole::from($role);
 
         if ($user->is(auth()->user())) {
@@ -152,7 +168,11 @@ class ManajemenRole extends Page
         }
 
         if ($user->role === UserRole::Admin && $roleBaru !== UserRole::Admin
-            && User::query()->where('role', UserRole::Admin->value)->count() <= 1) {
+            && User::query()
+                ->where('is_super_admin', false)
+                ->when($tenantId !== null, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->whereKey($tenantId)))
+                ->where('role', UserRole::Admin->value)
+                ->count() <= 1) {
             Notification::make()
                 ->title('Administrator terakhir')
                 ->body('Role administrator terakhir tidak boleh diturunkan.')

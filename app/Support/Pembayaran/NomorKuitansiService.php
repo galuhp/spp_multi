@@ -3,6 +3,7 @@
 namespace App\Support\Pembayaran;
 
 use App\Models\NomorKuitansiUrutan;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -14,8 +15,9 @@ class NomorKuitansiService
     public function berikutnya(?int $tahun = null, string $seri = 'SPP'): string
     {
         $tahun ??= (int) now()->year;
+        $tenantId = TenantContext::id() ?? 0;
 
-        return Cache::lock("nomor-kuitansi:{$seri}:{$tahun}", 10)->block(5, function () use ($tahun, $seri): string {
+        return Cache::lock("nomor-kuitansi:{$tenantId}:{$seri}:{$tahun}", 10)->block(5, function () use ($tahun, $seri): string {
             return DB::transaction(function () use ($tahun, $seri): string {
                 $baris = NomorKuitansiUrutan::query()
                     ->where('seri', $seri)
