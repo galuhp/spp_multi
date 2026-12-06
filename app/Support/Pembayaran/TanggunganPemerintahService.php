@@ -91,7 +91,7 @@ class TanggunganPemerintahService
      */
     private function markers(Siswa $siswa): Collection
     {
-        return $this->cache[$siswa->id] ??= $siswa->tanggunganPemerintah()
+        return $siswa->tanggunganPemerintah()
             ->with(['spp', 'siswa.spp'])
             ->orderBy('mulai')
             ->get();

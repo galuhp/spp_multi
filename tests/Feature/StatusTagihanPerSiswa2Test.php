@@ -44,6 +44,8 @@ class StatusTagihanPerSiswa2Test extends TestCase
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
         $this->petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
 
         RolePermission::query()->firstOrCreate([
             'role' => UserRole::Admin,
@@ -54,7 +56,7 @@ class StatusTagihanPerSiswa2Test extends TestCase
             'permission' => RolePermission::PORTAL_SISWA,
         ]);
 
-        $this->tahunAjaran = TahunAjaran::query()->updateOrCreate([
+        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->updateOrCreate([
             'nama' => '2026/2027',
         ], [
             'tanggal_mulai' => '2026-07-01',

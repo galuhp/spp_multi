@@ -11,8 +11,11 @@ use App\Models\RiwayatKelas;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Support\KenaikanKelas\ProsesKelasService;
+use App\Support\TenantContext;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -41,10 +44,21 @@ class TarifSppTingkatTest extends TestCase
     {
         parent::setUp();
 
+        $tenant = Tenant::create([
+            'name' => 'SMK Negeri 1',
+            'slug' => 'smkn-1',
+            'is_active' => true,
+        ]);
+
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->admin->tenants()->attach($tenant);
         $this->actingAs($this->admin);
 
-        $this->tahunAjaran = TahunAjaran::query()->firstOrCreate(
+        TenantContext::set($tenant);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::setTenant($tenant);
+
+        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->firstOrCreate(
             ['nama' => '2026/2027'],
             [
                 'tanggal_mulai' => '2026-07-01',

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StatusBarisImpor;
 use App\Enums\UserRole;
+use App\Filament\Pages\EntriPembayaranKasir;
+use App\Models\ImportSiswaStaging;
 use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
@@ -11,10 +14,13 @@ use App\Models\SiswaSubsidi;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use App\Support\ImporSiswa\ImporSiswaService;
+use App\Support\ImporSiswa\PembacaNilai;
 use App\Support\Laporan\LaporanSppService;
 use App\Support\Pembayaran\PembayaranService;
 use App\Support\Pembayaran\SubsidiSiswaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SiswaSubsidiTest extends TestCase
@@ -38,9 +44,9 @@ class SiswaSubsidiTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
-        $this->actingAs($this->admin);
+        $this->setUpTenant($this->admin);
 
-        $this->tahunAjaran = TahunAjaran::query()->firstOrCreate(
+        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->firstOrCreate(
             ['nama' => '2026/2027'],
             [
                 'tanggal_mulai' => '2026-07-01',
@@ -151,8 +157,8 @@ class SiswaSubsidiTest extends TestCase
         $sppJuli = $items->first(fn (array $item): bool => $item['tipe'] === 'spp' && $item['bulan'] === 'Juli');
 
         $this->assertNotNull($sppJuli);
-        $this->assertSame(150000, $sppJuli['nominal']);
-        $this->assertSame(250000, $sppJuli['nominal_asli']);
+        $this->assertSame(150000, $sppJuli['wajib_bayar']);
+        $this->assertSame(250000, $sppJuli['nominal']);
         $this->assertSame(100000, $sppJuli['potongan']);
         $this->assertSame(40, $sppJuli['persen_subsidi']);
     }
@@ -208,20 +214,20 @@ class SiswaSubsidiTest extends TestCase
 
     public function test_pembaca_nilai_persentase_berbagai_format(): void
     {
-        $this->assertSame(50, \App\Support\ImporSiswa\PembacaNilai::persentase(50));
-        $this->assertSame(50, \App\Support\ImporSiswa\PembacaNilai::persentase(0.5));
-        $this->assertSame(25, \App\Support\ImporSiswa\PembacaNilai::persentase('25%'));
-        $this->assertSame(75, \App\Support\ImporSiswa\PembacaNilai::persentase(' 75 % '));
-        $this->assertSame(100, \App\Support\ImporSiswa\PembacaNilai::persentase('100%'));
-        $this->assertNull(\App\Support\ImporSiswa\PembacaNilai::persentase(0));
-        $this->assertNull(\App\Support\ImporSiswa\PembacaNilai::persentase(null));
-        $this->assertNull(\App\Support\ImporSiswa\PembacaNilai::persentase(''));
+        $this->assertSame(50, PembacaNilai::persentase(50));
+        $this->assertSame(50, PembacaNilai::persentase(0.5));
+        $this->assertSame(25, PembacaNilai::persentase('25%'));
+        $this->assertSame(75, PembacaNilai::persentase(' 75 % '));
+        $this->assertSame(100, PembacaNilai::persentase('100%'));
+        $this->assertNull(PembacaNilai::persentase(0));
+        $this->assertNull(PembacaNilai::persentase(null));
+        $this->assertNull(PembacaNilai::persentase(''));
     }
 
     public function test_impor_siswa_otomatis_mencatat_subsidi(): void
     {
-        $batchId = (string) \Illuminate\Support\Str::uuid();
-        $staging = \App\Models\ImportSiswaStaging::query()->create([
+        $batchId = (string) Str::uuid();
+        $staging = ImportSiswaStaging::query()->create([
             'batch_id' => $batchId,
             'user_id' => $this->admin->id,
             'nama_file' => 'test.xlsx',
@@ -243,10 +249,10 @@ class SiswaSubsidiTest extends TestCase
             'nama_ayah' => 'Ahmad',
             'hp_wali' => '081234567890',
             'potongan' => 30,
-            'status' => \App\Enums\StatusBarisImpor::Valid,
+            'status' => StatusBarisImpor::Valid,
         ]);
 
-        $service = app(\App\Support\ImporSiswa\ImporSiswaService::class);
+        $service = app(ImporSiswaService::class);
         $service->simpanBatch($batchId, false);
 
         $siswaBaru = Siswa::query()->where('nis', '2026199')->first();
@@ -268,7 +274,7 @@ class SiswaSubsidiTest extends TestCase
             'is_aktif' => true,
         ]);
 
-        $kasir = new \App\Filament\Pages\EntriPembayaranKasir;
+        $kasir = new EntriPembayaranKasir;
         $kasir->pilihSiswa($this->siswa->id);
         $data = $kasir->kasirData;
 
@@ -306,4 +312,3 @@ class SiswaSubsidiTest extends TestCase
         $cetakResponse->assertSee('Potongan subsidi/diskon 40%');
     }
 }
-

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\LisensiPaket;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -85,13 +86,51 @@ class SuperAdminReliabilityTest extends TestCase
         $regularAdmin = User::factory()->create(['is_super_admin' => false, 'role' => UserRole::Admin]);
         $tenant = Tenant::create(['name' => 'SMK Monitor', 'slug' => 'smk-monitor', 'is_active' => true]);
 
+        $jurusanId = DB::table('jurusans')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'kode' => 'RPL',
+            'nama' => 'Rekayasa Perangkat Lunak',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $kelasId = DB::table('kelas')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'jurusan_id' => $jurusanId,
+            'nama_kelas' => 'X RPL 1',
+            'tingkat' => '10',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $sppId = DB::table('spps')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'tahun' => 2026,
+            'tahun_ajaran' => '2026/2027',
+            'nominal' => 250000,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $siswaId = DB::table('siswas')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'kelas_id' => $kelasId,
+            'spp_id' => $sppId,
+            'nis' => '11223344',
+            'nisn' => '0011223344',
+            'nama' => 'Siswa Monitor',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         StudentPaymentOrder::create([
             'tenant_id' => $tenant->id,
-            'siswa_id' => 1,
+            'siswa_id' => $siswaId,
             'order_number' => 'ORD-FAIL-001',
             'provider' => 'midtrans',
             'total_amount' => 150000,
             'status' => StudentPaymentOrder::STATUS_FAILED,
+            'items' => [],
         ]);
 
         $this->actingAs($regularAdmin)

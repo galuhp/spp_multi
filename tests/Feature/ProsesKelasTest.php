@@ -17,6 +17,7 @@ use App\Models\Spp;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use App\Support\KenaikanKelas\ProsesKelasService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -42,6 +43,7 @@ class ProsesKelasTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($this->admin);
         $this->jurusan = Jurusan::query()->create([
             'kode' => 'RPL',
             'nama' => 'Rekayasa Perangkat Lunak',
@@ -159,7 +161,7 @@ class ProsesKelasTest extends TestCase
 
     public function test_kelulusan_dengan_tunggakan_tetap_diarsipkan_dan_tunggakan_tercatat(): void
     {
-        \Carbon\Carbon::setTestNow('2028-06-30');
+        Carbon::setTestNow('2028-06-30');
         $kelas = $this->buatKelas('12', $this->asal, 'XII RPL 1');
         $siswa = $this->buatSiswa($kelas, ['tanggal_masuk' => '2027-07-01']);
 

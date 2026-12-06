@@ -35,6 +35,9 @@ class ProfilUserTest extends TestCase
             'password' => Hash::make('password123'),
             'role' => UserRole::Petugas,
         ]);
+
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
     }
 
     public function test_guest_is_redirected_when_accessing_profil(): void

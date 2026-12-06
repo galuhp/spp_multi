@@ -48,6 +48,9 @@ class SppSystemTest extends TestCase
             'role' => UserRole::Petugas,
         ]);
 
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
+
         $this->jurusan = Jurusan::create([
             'kode' => 'RPL',
             'nama' => 'Rekayasa Perangkat Lunak',

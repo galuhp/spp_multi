@@ -39,8 +39,9 @@ class RekapPotensiPenerimaanTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 09:00:00'));
 
         $this->petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $this->setUpTenant($this->petugas);
 
-        $this->tahunAjaran = TahunAjaran::query()->updateOrCreate(
+        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->updateOrCreate(
             ['nama' => '2026/2027'],
             [
                 'tanggal_mulai' => '2026-07-01',

@@ -41,6 +41,8 @@ class TanggunganPemerintahTest extends TestCase
     {
         parent::setUp();
 
+        $this->travelTo(now()->setDate(2026, 11, 5)->setTime(9, 0));
+
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
         $this->actingAs($this->admin);
 

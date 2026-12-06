@@ -38,6 +38,7 @@ class TahunAjaranTest extends TestCase
     public function test_admin_dapat_menambah_tahun_ajaran(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($admin);
 
         $this->actingAs($admin);
 
@@ -60,6 +61,7 @@ class TahunAjaranTest extends TestCase
     public function test_format_nama_tahun_ajaran_tidak_valid_ditolak(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($admin);
 
         $this->actingAs($admin);
 
@@ -79,6 +81,7 @@ class TahunAjaranTest extends TestCase
     public function test_admin_dapat_membuka_halaman_ubah_tahun_ajaran(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $tenant = $this->setUpTenant($admin);
         $tahunAjaran = TahunAjaran::query()->create([
             'nama' => '2028/2029',
             'tanggal_mulai' => '2028-07-01',
@@ -87,7 +90,7 @@ class TahunAjaranTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get("/admin/tahun-ajarans/{$tahunAjaran->id}/edit")
+            ->get("/admin/{$tenant->slug}/tahun-ajarans/{$tahunAjaran->id}/edit")
             ->assertOk();
     }
 }

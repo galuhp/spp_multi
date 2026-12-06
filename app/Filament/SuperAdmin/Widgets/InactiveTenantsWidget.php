@@ -50,7 +50,7 @@ class InactiveTenantsWidget extends BaseWidget
                 Action::make('kelola')
                     ->label('Kelola')
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->url(fn (Tenant $record): string => TenantResource::getUrl('edit', ['record' => $record])),
+                    ->url(fn (Tenant $record): string => TenantResource::getUrl('edit', ['record' => $record], panel: 'super-admin')),
             ]);
     }
 }
