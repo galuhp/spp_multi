@@ -136,6 +136,8 @@
                             :selesai="(bool) $hasilTarif"
                         />
 
+                        <x-impor.preview :preview="$previewTarif" />
+
                         <div class="flex items-start gap-2.5 rounded-xl border border-primary-100 bg-primary-50/60 p-3.5 dark:border-primary-500/20 dark:bg-primary-500/5">
                             <x-heroicon-o-information-circle class="mt-0.5 size-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                             <p class="text-xs leading-relaxed text-primary-900 dark:text-primary-200">
@@ -153,6 +155,7 @@
                                 color="primary"
                                 icon="heroicon-o-arrow-up-tray"
                                 :loading-indicator="false"
+                                :disabled="$previewTarif && ! ($previewTarif['valid'] ?? false)"
                                 class="w-full sm:w-auto"
                                 wire:loading.attr="disabled"
                                 wire:target="prosesImporTarif, berkasTarif"
@@ -253,6 +256,8 @@
                             :selesai="(bool) $hasilKelas"
                         />
 
+                        <x-impor.preview :preview="$previewKelas" />
+
                         <div class="flex items-start gap-2.5 rounded-xl border border-primary-100 bg-primary-50/60 p-3.5 dark:border-primary-500/20 dark:bg-primary-500/5">
                             <x-heroicon-o-information-circle class="mt-0.5 size-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                             <p class="text-xs leading-relaxed text-primary-900 dark:text-primary-200">
@@ -270,7 +275,7 @@
                                 color="primary"
                                 icon="heroicon-o-arrow-up-tray"
                                 :loading-indicator="false"
-                                :disabled="$tahunAjaranOptions === []"
+                                :disabled="$tahunAjaranOptions === [] || ($previewKelas && ! ($previewKelas['valid'] ?? false))"
                                 class="w-full sm:w-auto"
                                 wire:loading.attr="disabled"
                                 wire:target="prosesImporKelas, berkasKelas"
@@ -318,6 +323,8 @@
                             :selesai="(bool) $hasilJurusan"
                         />
 
+                        <x-impor.preview :preview="$previewJurusan" />
+
                         <div class="flex items-start gap-2.5 rounded-xl border border-primary-100 bg-primary-50/60 p-3.5 dark:border-primary-500/20 dark:bg-primary-500/5">
                             <x-heroicon-o-information-circle class="mt-0.5 size-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                             <p class="text-xs leading-relaxed text-primary-900 dark:text-primary-200">
@@ -335,6 +342,7 @@
                                 color="primary"
                                 icon="heroicon-o-arrow-up-tray"
                                 :loading-indicator="false"
+                                :disabled="$previewJurusan && ! ($previewJurusan['valid'] ?? false)"
                                 class="w-full sm:w-auto"
                                 wire:loading.attr="disabled"
                                 wire:target="prosesImporJurusan, berkasJurusan"

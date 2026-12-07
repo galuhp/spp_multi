@@ -132,6 +132,83 @@ class ImporMasterService
     }
 
     /**
+     * Preview spreadsheet headers and first N rows with required column validation.
+     *
+     * @return array{
+     *     valid: bool,
+     *     missing_columns: array<int, string>,
+     *     headers: array<int, string>,
+     *     rows: array<int, array<string, mixed>>,
+     *     total_rows: int,
+     *     error: ?string
+     * }
+     */
+    public function previewSpreadsheet(string $filePath, string $jenis, int $limit = 5): array
+    {
+        try {
+            $rows = $this->bacaSpreadsheet($filePath);
+        } catch (\Throwable $e) {
+            return [
+                'valid' => false,
+                'missing_columns' => [],
+                'headers' => [],
+                'rows' => [],
+                'total_rows' => 0,
+                'error' => 'Berkas tidak dapat dibaca: ' . $e->getMessage(),
+            ];
+        }
+
+        if (empty($rows)) {
+            return [
+                'valid' => false,
+                'missing_columns' => [],
+                'headers' => [],
+                'rows' => [],
+                'total_rows' => 0,
+                'error' => 'Berkas kosong atau tidak memiliki baris data.',
+            ];
+        }
+
+        $firstRow = reset($rows);
+        $headers = array_values(array_filter(array_keys($firstRow), fn (string $key): bool => $key !== '_line'));
+
+        $requiredGroups = match ($jenis) {
+            'jurusan' => [['kode'], ['nama']],
+            'kelas' => [['nama_kelas', 'nama'], ['tingkat']],
+            'tarif' => [['tahun_ajaran'], ['nominal']],
+            default => [],
+        };
+
+        $missing = [];
+        foreach ($requiredGroups as $group) {
+            $found = false;
+            foreach ($group as $candidate) {
+                if (in_array($candidate, $headers, true)) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (! $found) {
+                $missing[] = implode(' / ', $group);
+            }
+        }
+
+        $error = null;
+        if ($missing !== []) {
+            $error = 'Kolom wajib tidak ditemukan: ' . implode(', ', $missing) . '. Pastikan format kolom sesuai template.';
+        }
+
+        return [
+            'valid' => $missing === [],
+            'missing_columns' => $missing,
+            'headers' => $headers,
+            'rows' => array_slice($rows, 0, $limit),
+            'total_rows' => count($rows),
+            'error' => $error,
+        ];
+    }
+
+    /**
      * Import Jurusan (Kompetensi Keahlian) from file.
      *
      * @return array{berhasil: int, baru: int, diperbarui: int, gagal: int, errors: array<int, string>}

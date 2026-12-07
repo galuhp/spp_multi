@@ -99,6 +99,27 @@ class ImporDataMaster extends Page
         $this->tabAktif = $tab;
     }
 
+    public function updatedBerkasTarif(): void
+    {
+        $this->previewTarif = $this->berkasTarif
+            ? app(ImporMasterService::class)->previewSpreadsheet($this->berkasTarif->getRealPath(), 'tarif')
+            : null;
+    }
+
+    public function updatedBerkasKelas(): void
+    {
+        $this->previewKelas = $this->berkasKelas
+            ? app(ImporMasterService::class)->previewSpreadsheet($this->berkasKelas->getRealPath(), 'kelas')
+            : null;
+    }
+
+    public function updatedBerkasJurusan(): void
+    {
+        $this->previewJurusan = $this->berkasJurusan
+            ? app(ImporMasterService::class)->previewSpreadsheet($this->berkasJurusan->getRealPath(), 'jurusan')
+            : null;
+    }
+
     public function prosesImporTarif(): void
     {
         $this->validate([
@@ -108,6 +129,16 @@ class ImporDataMaster extends Page
             'berkasTarif.mimes' => 'Format berkas harus .xlsx, .xls, atau .csv.',
             'berkasTarif.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
+
+        if ($this->previewTarif && ! ($this->previewTarif['valid'] ?? false)) {
+            Notification::make()
+                ->title('Kolom Tidak Sesuai')
+                ->body($this->previewTarif['error'] ?? 'Format kolom tarif tidak sesuai template.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         try {
             $path = $this->berkasTarif->getRealPath();
