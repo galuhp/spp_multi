@@ -145,9 +145,7 @@ Route::middleware('auth')->group(function () {
 });
 
 
-Route::post('/webhooks/doku/tenant-invoice', [\App\Http\Controllers\DokuWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
-    ->name('webhooks.doku.tenant-invoice');
+
 
 Route::post('/webhooks/tenant-payment/{provider}/{tenant:slug}', [\App\Http\Controllers\TenantPaymentWebhookController::class, 'handle'])
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
@@ -161,3 +159,10 @@ Route::post('/register-sekolah', [\App\Http\Controllers\SchoolRegistrationContro
 Route::get('/register-sekolah/verify/{user}/{tenant}', [\App\Http\Controllers\SchoolRegistrationController::class, 'verify'])
     ->middleware('signed')
     ->name('school.verify');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/force-change-password', [\App\Http\Controllers\ForcePasswordChangeController::class, 'show'])
+        ->name('password.force-change');
+    Route::post('/force-change-password', [\App\Http\Controllers\ForcePasswordChangeController::class, 'update'])
+        ->name('password.force-change.update');
+});

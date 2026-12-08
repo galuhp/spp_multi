@@ -134,6 +134,36 @@ class PembayaransTable
                     ->url(fn (Pembayaran $record): string => route('pembayaran.cetak', $record->id))
                     ->openUrlInNewTab(),
 
+                Action::make('kirim_kuitansi_email')
+                    ->label('Email')
+                    ->tooltip('Kirim Kuitansi Lunas ke Email')
+                    ->icon('heroicon-o-envelope')
+                    ->color('success')
+                    ->outlined()
+                    ->size('xs')
+                    ->button()
+                    ->visible(fn (Pembayaran $record): bool => $record->void_at === null
+                        && (auth()->user()?->can('sendEmail', $record) ?? false))
+                    ->form([
+                        \Filament\Forms\Components\TextInput::make('email')
+                            ->label('Email Tujuan (Orang Tua / Siswa)')
+                            ->email()
+                            ->required()
+                            ->default(fn (Pembayaran $record): ?string => $record->siswa?->user?->email),
+                    ])
+                    ->action(function (Pembayaran $record, array $data): void {
+                        \Illuminate\Support\Facades\Gate::authorize('sendEmail', $record);
+
+                        \Illuminate\Support\Facades\Mail::to($data['email'])
+                            ->send(new \App\Mail\KuitansiLunasMail($record));
+
+                        \Filament\Notifications\Notification::make()
+                            ->success()
+                            ->title('Kuitansi lunas terkirim')
+                            ->body("Kuitansi berhasil dikirim ke {$data['email']}.")
+                            ->send();
+                    }),
+
                 Action::make('void')
                     ->label('Batal')
                     ->icon('heroicon-o-x-circle')
