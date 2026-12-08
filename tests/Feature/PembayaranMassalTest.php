@@ -47,7 +47,7 @@ class PembayaranMassalTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
-        $this->actingAs($this->admin);
+        $this->setUpTenant($this->admin);
 
         $this->jurusan = Jurusan::query()->create(['kode' => 'RPL', 'nama' => 'Rekayasa Perangkat Lunak']);
 

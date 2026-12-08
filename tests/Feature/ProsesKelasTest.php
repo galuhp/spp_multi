@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Filament\Pages\EntriPembayaranKasir;
 use App\Filament\Pages\KelulusanSiswa;
 use App\Filament\Pages\KenaikanKelas;
 use App\Filament\Pages\TagihanSiswa;
@@ -251,16 +252,19 @@ class ProsesKelasTest extends TestCase
             'tanggal_lulus' => '2028-06-20',
         ]);
 
-        $this->followingRedirects()
-            ->get(route('pembayaran.create', ['kelas_id' => $kelas->id]))
-            ->assertOk()
+        Livewire::test(EntriPembayaranKasir::class)
+            ->set('cari', 'Siswa')
             ->assertSee($aktif->nama)
             ->assertDontSee($arsip->nama);
 
-        $this->followingRedirects()
-            ->get(route('pembayaran.create', ['kelas_id' => $kelas->id, 'sertakan_arsip' => 1]))
-            ->assertOk()
-            ->assertSee($arsip->nama);
+        Livewire::test(EntriPembayaranKasir::class)
+            ->set('cari', 'Alumni')
+            ->assertDontSee($arsip->nama);
+
+        Livewire::test(ListSiswas::class)
+            ->filterTable('arsip', 'arsip')
+            ->assertCanSeeTableRecords([$arsip])
+            ->assertCanNotSeeTableRecords([$aktif]);
     }
 
     public function test_daftar_siswa_default_menyembunyikan_arsip(): void

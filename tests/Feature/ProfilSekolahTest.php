@@ -41,6 +41,9 @@ class ProfilSekolahTest extends TestCase
             'role' => UserRole::Petugas,
         ]);
 
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
+
         $jurusan = Jurusan::create([
             'kode' => 'TKJ',
             'nama' => 'Teknik Komputer Jaringan',
@@ -63,6 +66,7 @@ class ProfilSekolahTest extends TestCase
             'username' => '1234567890',
             'role' => UserRole::Siswa,
         ]);
+        $this->siswaUser->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->siswa = Siswa::create([
             'user_id' => $this->siswaUser->id,
@@ -90,6 +94,7 @@ class ProfilSekolahTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
+        auth()->logout();
         $response = $this->get(route('sekolah.edit'));
         $response->assertRedirect(route('login'));
     }

@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Support\Pembayaran\NomorKuitansiService;
 use App\Support\QrCodeSvg;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -269,7 +269,7 @@ class Pembayaran extends Model
     {
         if (filled($this->kode_transaksi)) {
             $byKode = static::query()
-                ->with('spp')
+                ->with(['spp', 'siswa'])
                 ->where('kode_transaksi', $this->kode_transaksi)
                 ->when(! $this->isVoid(), fn (Builder $q): Builder => $q->whereNull('void_at'))
                 ->orderBy('id')
@@ -281,7 +281,7 @@ class Pembayaran extends Model
         }
 
         $query = static::query()
-            ->with('spp')
+            ->with(['spp', 'siswa'])
             ->where('siswa_id', $this->siswa_id)
             ->whereNull('void_at')
             ->whereDate('tgl_bayar', $this->tgl_bayar);
@@ -357,4 +357,3 @@ class Pembayaran extends Model
         return $this->siswa?->subsidiUntukTarif($this->spp, $this->bulan_dibayar, $this->tahun_dibayar);
     }
 }
-

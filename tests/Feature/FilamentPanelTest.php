@@ -83,13 +83,14 @@ class FilamentPanelTest extends TestCase
         $admin = User::factory()->create([
             'role' => UserRole::Admin,
         ]);
+        $tenant = $this->setUpTenant($admin);
 
         $notifikasi = Filament::getPanel('admin')->getErrorNotifications();
 
         $this->assertTrue($notifikasi[419]['isDisabled']);
 
         $this->actingAs($admin)
-            ->get('/admin')
+            ->get("/admin/{$tenant->slug}")
             ->assertOk()
             ->assertSee('livewire-419-muat-ulang-terakhir', false);
     }
@@ -99,47 +100,49 @@ class FilamentPanelTest extends TestCase
         $admin = User::factory()->create([
             'role' => UserRole::Admin,
         ]);
+        $tenant = $this->setUpTenant($admin);
+        $prefix = "/admin/{$tenant->slug}";
 
         $this->actingAs($admin)
-            ->get('/admin')
+            ->get($prefix)
             ->assertStatus(200)
             ->assertSee('E-SPP SEKOLAH');
 
         $this->actingAs($admin)
-            ->get('/admin/jurusans')
+            ->get("{$prefix}/jurusans")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/kelas')
+            ->get("{$prefix}/kelas")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/spps')
+            ->get("{$prefix}/spps")
             ->assertStatus(200)
             ->assertDontSee('Reset & Seed Data Demo');
 
         $this->actingAs($admin)
-            ->get('/admin/siswas')
+            ->get("{$prefix}/siswas")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/pembayarans')
+            ->get("{$prefix}/pembayarans")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/users')
+            ->get("{$prefix}/users")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/log-aktivitas')
+            ->get("{$prefix}/log-aktivitas")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/profil-sekolah-settings')
+            ->get("{$prefix}/profil-sekolah-settings")
             ->assertStatus(200);
 
         $this->actingAs($admin)
-            ->get('/admin/laporan-pembayaran')
+            ->get("{$prefix}/laporan-pembayaran")
             ->assertStatus(200);
     }
 
@@ -148,6 +151,7 @@ class FilamentPanelTest extends TestCase
         $admin = User::factory()->create([
             'role' => UserRole::Admin,
         ]);
+        $tenant = $this->setUpTenant($admin);
 
         PengeluaranSekolah::create([
             'tanggal' => now()->toDateString(),
@@ -159,7 +163,7 @@ class FilamentPanelTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get('/admin/laporan-pengeluaran')
+            ->get("/admin/{$tenant->slug}/laporan-pengeluaran")
             ->assertStatus(200)
             ->assertSee('Pembelian kertas dan tinta')
             ->assertSee(PengeluaranSekolah::KATEGORI_ATK);
@@ -170,50 +174,53 @@ class FilamentPanelTest extends TestCase
         $petugas = User::factory()->create([
             'role' => UserRole::Petugas,
         ]);
+        $tenant = $this->setUpTenant($petugas);
+        $prefix = "/admin/{$tenant->slug}";
 
         $this->actingAs($petugas)
-            ->get('/admin')
+            ->get($prefix)
             ->assertStatus(200);
 
         $this->actingAs($petugas)
-            ->get('/admin/siswas')
+            ->get("{$prefix}/siswas")
             ->assertStatus(200);
 
         $this->actingAs($petugas)
-            ->get('/admin/pembayarans')
+            ->get("{$prefix}/pembayarans")
             ->assertStatus(200);
 
         $this->actingAs($petugas)
-            ->get('/admin/jurusans')
+            ->get("{$prefix}/jurusans")
             ->assertStatus(403);
 
         $this->actingAs($petugas)
-            ->get('/admin/kelas')
+            ->get("{$prefix}/kelas")
             ->assertStatus(403);
 
         $this->actingAs($petugas)
-            ->get('/admin/spps')
+            ->get("{$prefix}/spps")
             ->assertStatus(403);
 
         $this->actingAs($petugas)
-            ->get('/admin/tahun-ajarans')
+            ->get("{$prefix}/tahun-ajarans")
             ->assertStatus(403);
 
         $this->actingAs($petugas)
-            ->get('/admin/users')
+            ->get("{$prefix}/users")
             ->assertStatus(403);
     }
 
     public function test_siswa_can_access_tagihan_page(): void
     {
-        $jurusan = Jurusan::create(['nama' => 'RPL', 'kode' => 'RPL']);
-        $kelas = Kelas::create(['nama_kelas' => 'XII RPL 1', 'tingkat' => 'XII', 'jurusan_id' => $jurusan->id]);
-        $spp = Spp::create(['kategori' => Spp::KATEGORI_SPP, 'nama_tarif' => 'SPP', 'tahun' => 2026, 'tahun_ajaran' => '2026/2027', 'nominal' => 250000]);
-
         $siswaUser = User::factory()->create([
             'username' => '0012345678',
             'role' => UserRole::Siswa,
         ]);
+        $tenant = $this->setUpTenant($siswaUser);
+
+        $jurusan = Jurusan::create(['nama' => 'RPL', 'kode' => 'RPL']);
+        $kelas = Kelas::create(['nama_kelas' => 'XII RPL 1', 'tingkat' => 'XII', 'jurusan_id' => $jurusan->id]);
+        $spp = Spp::create(['kategori' => Spp::KATEGORI_SPP, 'nama_tarif' => 'SPP', 'tahun' => 2026, 'tahun_ajaran' => '2026/2027', 'nominal' => 250000]);
 
         Siswa::create([
             'nisn' => '0012345678',
@@ -225,7 +232,7 @@ class FilamentPanelTest extends TestCase
         ]);
 
         $this->actingAs($siswaUser)
-            ->get('/admin/tagihan-siswa')
+            ->get("/admin/{$tenant->slug}/tagihan-siswa")
             ->assertStatus(200)
             ->assertSee('Budi Siswa');
     }
@@ -235,6 +242,7 @@ class FilamentPanelTest extends TestCase
         $admin = User::factory()->create([
             'role' => UserRole::Admin,
         ]);
+        $tenant = $this->setUpTenant($admin);
 
         ProfilSekolah::current();
 
@@ -265,6 +273,7 @@ class FilamentPanelTest extends TestCase
         $admin = User::factory()->create([
             'role' => UserRole::Admin,
         ]);
+        $tenant = $this->setUpTenant($admin);
 
         ProfilSekolah::current();
 
@@ -282,7 +291,7 @@ class FilamentPanelTest extends TestCase
         $this->assertNotNull($profil->logo);
         Storage::disk('public')->assertExists($profil->logo);
 
-        $this->get('/admin')
+        $this->get("/admin/{$tenant->slug}")
             ->assertOk()
             ->assertSee('SIPENA SEKOLAH')
             ->assertSee($profil->logoUrl())

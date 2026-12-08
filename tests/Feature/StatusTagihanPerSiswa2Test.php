@@ -12,6 +12,7 @@ use App\Models\Siswa;
 use App\Models\SiswaTanggunganPemerintah;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
+use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +22,8 @@ use Tests\TestCase;
 class StatusTagihanPerSiswa2Test extends TestCase
 {
     use RefreshDatabase;
+
+    private Tenant $tenant;
 
     private User $admin;
 
@@ -45,6 +48,7 @@ class StatusTagihanPerSiswa2Test extends TestCase
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
         $this->petugas = User::factory()->create(['role' => UserRole::Petugas]);
         $tenant = $this->setUpTenant($this->admin);
+        $this->tenant = $tenant;
         $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
 
         RolePermission::query()->firstOrCreate([
@@ -296,6 +300,7 @@ class StatusTagihanPerSiswa2Test extends TestCase
             'username' => $this->siswa->nisn,
             'role' => UserRole::Siswa,
         ]);
+        $userSiswa->tenants()->syncWithoutDetaching([$this->tenant->id]);
 
         $this->actingAs($userSiswa)
             ->get(StatusTagihanPerSiswa2::getUrl())

@@ -27,8 +27,8 @@ class LaporanExcelExportTest extends TestCase
         $admin = User::factory()->create(['is_super_admin' => false, 'role' => UserRole::Admin]);
         $tenant->users()->attach($admin->id, ['role' => UserRole::Admin->value]);
 
-        Filament::setTenant($tenant);
         $this->actingAs($admin);
+        Filament::setTenant($tenant);
 
         return $admin;
     }
@@ -36,13 +36,14 @@ class LaporanExcelExportTest extends TestCase
     public function test_laporan_pembayaran_can_export_excel(): void
     {
         $this->actingAsTenantAdmin();
+        $this->freezeTime();
         Excel::fake();
 
         Livewire::test(LaporanPembayaran::class)
             ->callAction('ekspor_excel');
 
         Excel::assertDownloaded(
-            fn (string $filename): bool => str_starts_with($filename, 'laporan-pembayaran-') && str_ends_with($filename, '.xlsx'),
+            'laporan-pembayaran-'.now()->format('Ymd-His').'.xlsx',
             fn (LaporanPembayaranExport $export): bool => $export instanceof LaporanPembayaranExport,
         );
     }
@@ -50,13 +51,14 @@ class LaporanExcelExportTest extends TestCase
     public function test_laporan_tunggakan_can_export_excel(): void
     {
         $this->actingAsTenantAdmin();
+        $this->freezeTime();
         Excel::fake();
 
         Livewire::test(LaporanTunggakan::class)
             ->callAction('ekspor_excel');
 
         Excel::assertDownloaded(
-            fn (string $filename): bool => str_starts_with($filename, 'laporan-tunggakan-') && str_ends_with($filename, '.xlsx'),
+            'laporan-tunggakan-'.now()->format('Ymd-His').'.xlsx',
             fn (LaporanTunggakanExport $export): bool => $export instanceof LaporanTunggakanExport,
         );
     }
@@ -64,13 +66,14 @@ class LaporanExcelExportTest extends TestCase
     public function test_rekap_potensi_penerimaan_can_export_excel(): void
     {
         $this->actingAsTenantAdmin();
+        $this->freezeTime();
         Excel::fake();
 
         Livewire::test(RekapPotensiPenerimaan::class)
             ->callAction('ekspor_excel');
 
         Excel::assertDownloaded(
-            fn (string $filename): bool => str_starts_with($filename, 'rekap-potensi-penerimaan-') && str_ends_with($filename, '.xlsx'),
+            'rekap-potensi-penerimaan-'.now()->format('Ymd-His').'.xlsx',
             fn (RekapPotensiPenerimaanExport $export): bool => $export instanceof RekapPotensiPenerimaanExport,
         );
     }

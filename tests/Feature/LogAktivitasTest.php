@@ -30,6 +30,9 @@ class LogAktivitasTest extends TestCase
         $this->admin = User::factory()->create(['username' => 'admin_log', 'role' => UserRole::Admin]);
         $this->petugas = User::factory()->create(['username' => 'petugas_log', 'role' => UserRole::Petugas]);
 
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
+
         $jurusan = Jurusan::create(['kode' => 'RPL', 'nama' => 'Rekayasa Perangkat Lunak']);
         $kelas = Kelas::create(['nama_kelas' => 'X RPL 1', 'tingkat' => '10', 'jurusan_id' => $jurusan->id]);
         $spp = Spp::create(['tahun' => 2026, 'tahun_ajaran' => '2026/2027', 'nominal' => 250000]);

@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantAnnouncement;
 use App\Models\User;
 use App\Support\TenantContext;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -27,6 +28,7 @@ class SuperAdminOperationsTest extends TestCase
     {
         $superAdmin = User::factory()->create(['is_super_admin' => true]);
         $this->actingAs($superAdmin);
+        Filament::setCurrentPanel(Filament::getPanel('super-admin'));
 
         Livewire::test(CreateTenant::class)
             ->fillForm([

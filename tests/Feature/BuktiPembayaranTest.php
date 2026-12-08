@@ -17,8 +17,11 @@ class BuktiPembayaranTest extends TestCase
     use RefreshDatabase;
 
     protected User $petugas;
+
     protected User $siswaUser;
+
     protected Siswa $siswa;
+
     protected Spp $spp;
 
     protected function setUp(): void
@@ -30,6 +33,8 @@ class BuktiPembayaranTest extends TestCase
             'username' => 'petugas_qr',
             'role' => UserRole::Petugas,
         ]);
+
+        $tenant = $this->setUpTenant($this->petugas);
 
         $jurusan = Jurusan::create([
             'kode' => 'TKJ',

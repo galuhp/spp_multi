@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use App\Support\ImporSiswa\PembacaNilai;
+use App\Support\Pembayaran\SubsidiSiswaService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -53,7 +54,7 @@ class Siswa extends Model
                 $siswa->no_telp = PembacaNilai::normalisasiHp((string) $siswa->no_telp) ?? trim((string) $siswa->no_telp);
             }
 
-            if ($siswa->kelas_id && (blank($siswa->spp_id) || $siswa->isDirty('kelas_id'))) {
+            if ($siswa->kelas_id && (blank($siswa->spp_id) || ($siswa->exists && $siswa->isDirty('kelas_id') && ! $siswa->isDirty('spp_id')))) {
                 $kelas = $siswa->relationLoaded('kelas') ? $siswa->kelas : Kelas::with('tahunAjaran')->find($siswa->kelas_id);
                 if ($kelas) {
                     $tarif = Spp::untukKelas($kelas);
@@ -251,7 +252,7 @@ class Siswa extends Model
      */
     public function subsidiUntukTarif(?Spp $spp, ?string $bulan = null, ?int $tahun = null, ?TahunAjaran $tahunAjaran = null): ?SiswaSubsidi
     {
-        return app(\App\Support\Pembayaran\SubsidiSiswaService::class)->subsidiUntuk($this, $spp, $bulan, $tahun, $tahunAjaran);
+        return app(SubsidiSiswaService::class)->subsidiUntuk($this, $spp, $bulan, $tahun, $tahunAjaran);
     }
 
     /**
@@ -259,7 +260,7 @@ class Siswa extends Model
      */
     public function kewajibanBayar(?Spp $spp, ?string $bulan = null, ?int $tahun = null, ?TahunAjaran $tahunAjaran = null): int
     {
-        return app(\App\Support\Pembayaran\SubsidiSiswaService::class)->kewajibanSiswa($this, $spp, $bulan, $tahun, $tahunAjaran);
+        return app(SubsidiSiswaService::class)->kewajibanSiswa($this, $spp, $bulan, $tahun, $tahunAjaran);
     }
 
     /**

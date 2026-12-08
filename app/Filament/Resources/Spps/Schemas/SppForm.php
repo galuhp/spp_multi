@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Spps\Schemas;
 
 use App\Models\ProfilSekolah;
 use App\Models\Spp;
+use App\Support\TenantContext;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -84,9 +85,16 @@ class SppForm
                             }
 
                             return $rule
+                                ->where('tenant_id', TenantContext::id())
                                 ->where('kategori', $kategori)
-                                ->where('nama', $nama)
-                                ->where('tahun_ajaran', $get('tahun_ajaran'));
+                                ->where('tahun_ajaran', $get('tahun_ajaran'))
+                                ->where(function ($query) use ($nama): void {
+                                    if ($nama === '') {
+                                        $query->whereNull('nama')->orWhere('nama', '');
+                                    } else {
+                                        $query->where('nama', $nama);
+                                    }
+                                });
                         },
                     )
                     ->validationMessages([

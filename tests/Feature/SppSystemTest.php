@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Filament\Pages\EntriPembayaranKasir;
 use App\Filament\Resources\Jurusans\JurusanResource;
 use App\Filament\Resources\Kelas\KelasResource;
 use App\Filament\Resources\Spps\SppResource;
@@ -14,6 +15,7 @@ use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class SppSystemTest extends TestCase
@@ -74,6 +76,7 @@ class SppSystemTest extends TestCase
             'username' => '0071234560',
             'role' => UserRole::Siswa,
         ]);
+        $this->siswaUser->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->siswa = Siswa::create([
             'user_id' => $this->siswaUser->id,
@@ -161,21 +164,18 @@ class SppSystemTest extends TestCase
 
     public function test_payment_form_flows_from_class_to_student_to_months(): void
     {
-        // Step 1: the create form lists classes
-        $this->actingAs($this->petugas)->followingRedirects()->get('/pembayaran/create')
-            ->assertOk()
+        $this->actingAs($this->petugas)->get('/pembayaran/create')
+            ->assertRedirect(EntriPembayaranKasir::getUrl());
+
+        Livewire::actingAs($this->petugas)
+            ->test(EntriPembayaranKasir::class)
             ->assertSee('Pilih Siswa')
-            ->assertSee($this->kelas->nama_kelas);
-
-        // Step 2: students of the chosen class are listed
-        $this->actingAs($this->petugas)->followingRedirects()->get('/pembayaran/create?kelas_id='.$this->kelas->id)
-            ->assertOk()
-            ->assertSee($this->siswa->nama);
-
-        // Step 3: opening a student shows the SPP month options
-        $this->actingAs($this->petugas)->followingRedirects()->get('/pembayaran/create?siswa_id='.$this->siswa->id)
-            ->assertOk()
-            ->assertSee('Pilih Bulan SPP yang Dibayar')
+            ->call('pilihTingkat', '10')
+            ->assertSee($this->kelas->nama_kelas)
+            ->call('pilihKelas', $this->kelas->id)
+            ->set('cari', $this->siswa->nama)
+            ->assertSee($this->siswa->nama)
+            ->call('pilihSiswa', $this->siswa->id)
             ->assertSee('Juli');
     }
 
@@ -218,12 +218,12 @@ class SppSystemTest extends TestCase
             'metode_pembayaran' => 'Tunai',
         ]);
 
-        $laporanResponse = $this->actingAs($this->petugas)->followingRedirects()->get('/laporan');
+        $laporanResponse = $this->actingAs($this->petugas)->followingRedirects()->get('/laporan?tgl_awal=2026-11-01&tgl_akhir=2026-11-30');
         $laporanResponse->assertOk();
         $laporanResponse->assertSee('Rekapitulasi Pembayaran');
         $laporanResponse->assertSee('SPP-20261102-9999');
 
-        $cetakResponse = $this->actingAs($this->petugas)->get('/laporan/cetak');
+        $cetakResponse = $this->actingAs($this->petugas)->get('/laporan/cetak?tgl_awal=2026-11-01&tgl_akhir=2026-11-30');
         $cetakResponse->assertStatus(200);
         $cetakResponse->assertSee('LAPORAN REKAPITULASI');
     }

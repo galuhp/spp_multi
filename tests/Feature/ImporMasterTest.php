@@ -37,6 +37,9 @@ class ImporMasterTest extends TestCase
             'role' => UserRole::Petugas,
         ]);
 
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
+
         $this->tahunAjaran = TahunAjaran::create([
             'nama' => '2026/2027',
             'tanggal_mulai' => '2026-07-01',
@@ -51,16 +54,16 @@ class ImporMasterTest extends TestCase
         $sheet = $spreadsheet->getActiveSheet();
 
         foreach ($headers as $colIdx => $h) {
-            $sheet->setCellValueByColumnAndRow($colIdx + 1, 1, $h);
+            $sheet->setCellValue([$colIdx + 1, 1], $h);
         }
 
         foreach ($rows as $rowIdx => $row) {
             foreach ($row as $colIdx => $val) {
-                $sheet->setCellValueByColumnAndRow($colIdx + 1, $rowIdx + 2, $val);
+                $sheet->setCellValue([$colIdx + 1, $rowIdx + 2], $val);
             }
         }
 
-        $tempPath = tempnam(sys_get_temp_dir(), 'test_import_') . '.xlsx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'test_import_').'.xlsx';
         $writer = new Xlsx($spreadsheet);
         $writer->save($tempPath);
 

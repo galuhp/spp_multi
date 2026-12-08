@@ -1307,7 +1307,9 @@ class LaporanSppService
             ->first()
             ?->spp;
 
-        if ($riwayatSpp && $riwayatSpp->kategori === Spp::KATEGORI_SPP) {
+        if ($riwayatSpp
+            && $riwayatSpp->kategori === Spp::KATEGORI_SPP
+            && $riwayatSpp->tahun_ajaran === $tahunAjaran->nama) {
             return $riwayatSpp;
         }
 
@@ -1325,12 +1327,30 @@ class LaporanSppService
             return $this->tarifCache[$kunci];
         }
 
-        $tarif = Spp::untukTingkat($kelas->tingkat, $tahunAjaran->nama)
+        $orderUtama = "CASE WHEN LOWER(COALESCE(nama, '')) LIKE '%tabungan%' THEN 1 ELSE 0 END";
+        $variasi = $this->variasiTingkat($kelas->tingkat);
+
+        $tarif = ($variasi !== []
+            ? Spp::query()
+                ->where('kategori', Spp::KATEGORI_SPP)
+                ->where('tipe', Spp::TIPE_BULANAN)
+                ->where('tahun_ajaran', $tahunAjaran->nama)
+                ->whereIn('tingkat', $variasi)
+                ->orderByRaw($orderUtama)
+                ->orderByDesc('tahun')
+                ->orderBy('id')
+                ->first()
+            : null)
             ?? Spp::query()
                 ->where('kategori', Spp::KATEGORI_SPP)
+                ->where('tipe', Spp::TIPE_BULANAN)
                 ->where('tahun_ajaran', $tahunAjaran->nama)
-                ->whereIn('tingkat', $this->variasiTingkat($kelas->tingkat))
+                ->where(function ($query): void {
+                    $query->whereNull('tingkat')->orWhere('tingkat', '');
+                })
+                ->orderByRaw($orderUtama)
                 ->orderByDesc('tahun')
+                ->orderBy('id')
                 ->first();
 
         return $this->tarifCache[$kunci] = $tarif;

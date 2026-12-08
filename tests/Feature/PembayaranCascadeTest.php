@@ -8,13 +8,11 @@ use App\Filament\Pages\EntriPembayaranKasir;
 use App\Filament\Resources\Pembayarans\PembayaranResource;
 use App\Models\Jurusan;
 use App\Models\Kelas;
-use App\Models\Pembayaran;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class PembayaranCascadeTest extends TestCase
@@ -40,7 +38,7 @@ class PembayaranCascadeTest extends TestCase
         parent::setUp();
 
         $admin = User::factory()->create(['role' => UserRole::Admin]);
-        $this->actingAs($admin);
+        $this->setUpTenant($admin);
 
         $tahunAjaran = TahunAjaran::query()->create([
             'nama' => '2027/2028',

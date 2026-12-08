@@ -266,7 +266,7 @@ class EntriPembayaranKasirTest extends TestCase
             'metode_pembayaran' => 'Tunai',
         ]);
 
-        $this->assertSame('Tabungan per bulan Bulan Juli 2026', $pembayaranTabungan->namaPos());
+        $this->assertSame('Tabungan per bulan Juli 2026', $pembayaranTabungan->namaPos());
     }
 
     public function test_kasir_dapat_menyimpan_spp_dan_biaya_lain_dalam_satu_kuitansi(): void

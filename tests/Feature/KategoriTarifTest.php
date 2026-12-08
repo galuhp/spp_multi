@@ -47,6 +47,9 @@ class KategoriTarifTest extends TestCase
             'role' => UserRole::Petugas,
         ]);
 
+        $tenant = $this->setUpTenant($this->admin);
+        $this->petugas->tenants()->syncWithoutDetaching([$tenant->id]);
+
         $jurusan = Jurusan::create([
             'kode' => 'RPL',
             'nama' => 'Rekayasa Perangkat Lunak',
@@ -95,6 +98,7 @@ class KategoriTarifTest extends TestCase
             'username' => '0091122334',
             'role' => UserRole::Siswa,
         ]);
+        $this->siswaUser->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->siswa = Siswa::create([
             'user_id' => $this->siswaUser->id,
@@ -299,6 +303,8 @@ class KategoriTarifTest extends TestCase
         // Filter report by Uang Gedung
         $reportResponse = $this->actingAs($this->petugas)->followingRedirects()->get(route('laporan.index', [
             'kategori' => Spp::KATEGORI_UANG_GEDUNG,
+            'tgl_awal' => '2026-11-01',
+            'tgl_akhir' => '2026-11-30',
         ]));
         $reportResponse->assertOk();
         $reportResponse->assertSee('GDG-20261103-9002');
@@ -307,6 +313,8 @@ class KategoriTarifTest extends TestCase
         // Printable report by category
         $printReportResponse = $this->actingAs($this->petugas)->get(route('laporan.cetak', [
             'kategori' => Spp::KATEGORI_UANG_GEDUNG,
+            'tgl_awal' => '2026-11-01',
+            'tgl_akhir' => '2026-11-30',
         ]));
         $printReportResponse->assertStatus(200);
         $printReportResponse->assertSee('Uang Gedung');

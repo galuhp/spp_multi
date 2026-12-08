@@ -12,6 +12,7 @@ use App\Models\RiwayatKelas;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Wali;
 use App\Support\ImporSiswa\ImporSiswaService;
@@ -26,6 +27,8 @@ use Tests\TestCase;
 class ImporSiswaMassalTest extends TestCase
 {
     use RefreshDatabase;
+
+    private Tenant $tenant;
 
     private User $admin;
 
@@ -69,6 +72,7 @@ class ImporSiswaMassalTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->tenant = $this->setUpTenant($this->admin);
 
         $this->tahunAjaran = TahunAjaran::query()->updateOrCreate(
             ['nama' => '2026/2027'],
@@ -339,12 +343,14 @@ class ImporSiswaMassalTest extends TestCase
     public function test_petugas_dapat_membuka_halaman_impor_dan_siswa_tidak(): void
     {
         $petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $petugas->tenants()->syncWithoutDetaching([$this->tenant->id]);
 
         $this->actingAs($petugas)
             ->get(route('filament.admin.pages.impor-siswa'))
             ->assertOk();
 
         $siswa = User::factory()->create(['role' => UserRole::Siswa]);
+        $siswa->tenants()->syncWithoutDetaching([$this->tenant->id]);
 
         $this->actingAs($siswa)
             ->get(route('filament.admin.pages.impor-siswa'))

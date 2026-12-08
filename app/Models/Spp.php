@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -242,7 +242,11 @@ class Spp extends Model
             ->where('tipe', self::TIPE_BULANAN)
             ->where(function (Builder $query) use ($tahunMulai, $tahunAjaran): void {
                 $query->where('tahun_ajaran', $tahunAjaran)
-                    ->orWhereIn('tahun', [$tahunMulai, $tahunMulai + 1]);
+                    ->orWhere(function (Builder $fallbackQuery) use ($tahunMulai): void {
+                        $fallbackQuery->where(function (Builder $emptyTa): void {
+                            $emptyTa->whereNull('tahun_ajaran')->orWhere('tahun_ajaran', '');
+                        })->whereIn('tahun', [$tahunMulai, $tahunMulai + 1]);
+                    });
             })
             ->where(function (Builder $query) use ($variasiTingkat): void {
                 $query->whereNull('tingkat')->orWhere('tingkat', '');

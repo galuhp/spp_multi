@@ -19,6 +19,7 @@ class ManajemenRoleTest extends TestCase
     public function test_admin_dapat_membuka_manajemen_role(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($admin);
 
         $this->actingAs($admin)
             ->get(ManajemenRole::getUrl())
@@ -29,6 +30,7 @@ class ManajemenRoleTest extends TestCase
     public function test_petugas_tidak_dapat_membuka_manajemen_role(): void
     {
         $petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $this->setUpTenant($petugas);
 
         $this->actingAs($petugas)
             ->get(ManajemenRole::getUrl())
@@ -38,7 +40,9 @@ class ManajemenRoleTest extends TestCase
     public function test_admin_dapat_mengubah_role_pengguna_lain_dan_tercatat_di_log(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $tenant = $this->setUpTenant($admin);
         $pengguna = User::factory()->create(['role' => UserRole::Petugas]);
+        $pengguna->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->actingAs($admin);
 
@@ -56,6 +60,7 @@ class ManajemenRoleTest extends TestCase
     public function test_admin_tidak_dapat_mengubah_role_sendiri(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($admin);
 
         $this->actingAs($admin);
 
@@ -69,7 +74,9 @@ class ManajemenRoleTest extends TestCase
     public function test_admin_dapat_mengubah_matriks_akses_role(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $tenant = $this->setUpTenant($admin);
         $petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $petugas->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->actingAs($admin);
 
@@ -84,19 +91,22 @@ class ManajemenRoleTest extends TestCase
         ]);
 
         $this->actingAs($petugas)
-            ->get('/admin/siswas')
+            ->get("/admin/{$tenant->slug}/siswas")
             ->assertForbidden();
     }
 
     public function test_hak_akses_laporan_mengatur_halaman_laporan_staff(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $tenant = $this->setUpTenant($admin);
         $petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $petugas->tenants()->syncWithoutDetaching([$tenant->id]);
 
         $this->actingAs($admin);
 
         Livewire::test(ManajemenRole::class)
             ->set('akses.petugas.laporan', false)
+            ->set('akses.petugas.laporan_tunggakan', false)
             ->call('simpanAkses')
             ->assertHasNoErrors();
 

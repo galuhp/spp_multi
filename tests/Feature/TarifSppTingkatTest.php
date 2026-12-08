@@ -169,7 +169,14 @@ class TarifSppTingkatTest extends TestCase
                 'nominal' => 250000,
             ])
             ->call('create')
-            ->assertHasFormErrors(['tingkat' => 'required']);
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('spps', [
+            'kategori' => Spp::KATEGORI_SPP,
+            'tahun_ajaran' => '2027/2028',
+            'tingkat' => null,
+            'nominal' => 250000,
+        ]);
 
         Livewire::test(CreateSpp::class)
             ->fillForm([

@@ -26,21 +26,21 @@ class MultiTenantTest extends TestCase
         $tenantB = Tenant::create(['name' => 'SMK Negeri 2', 'slug' => 'smkn-2', 'is_active' => true]);
 
         TenantContext::set($tenantA);
-        $jurusanA = Jurusan::create(['nama_jurusan' => 'RPL', 'kode_jurusan' => 'RPL']);
+        $jurusanA = Jurusan::create(['nama' => 'RPL', 'kode' => 'RPL']);
 
         TenantContext::set($tenantB);
-        $jurusanB = Jurusan::create(['nama_jurusan' => 'TKJ', 'kode_jurusan' => 'TKJ']);
+        $jurusanB = Jurusan::create(['nama' => 'TKJ', 'kode' => 'TKJ']);
 
         $this->assertSame($tenantA->id, $jurusanA->tenant_id);
         $this->assertSame($tenantB->id, $jurusanB->tenant_id);
 
         TenantContext::set($tenantA);
         $this->assertCount(1, Jurusan::all());
-        $this->assertSame('RPL', Jurusan::first()->nama_jurusan);
+        $this->assertSame('RPL', Jurusan::first()->nama);
 
         TenantContext::set($tenantB);
         $this->assertCount(1, Jurusan::all());
-        $this->assertSame('TKJ', Jurusan::first()->nama_jurusan);
+        $this->assertSame('TKJ', Jurusan::first()->nama);
     }
 
     public function test_user_can_only_access_assigned_active_tenants_unless_super_admin(): void

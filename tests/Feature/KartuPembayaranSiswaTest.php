@@ -11,6 +11,7 @@ use App\Models\RolePermission;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Laporan\LaporanSppService;
 use Carbon\Carbon;
@@ -20,6 +21,8 @@ use Tests\TestCase;
 class KartuPembayaranSiswaTest extends TestCase
 {
     use RefreshDatabase;
+
+    private Tenant $tenant;
 
     private User $petugas;
 
@@ -40,6 +43,7 @@ class KartuPembayaranSiswaTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 09:00:00'));
 
         $this->petugas = User::factory()->create(['role' => UserRole::Petugas]);
+        $this->tenant = $this->setUpTenant($this->petugas);
 
         RolePermission::query()->firstOrCreate([
             'role' => UserRole::Petugas,
@@ -233,6 +237,7 @@ class KartuPembayaranSiswaTest extends TestCase
     public function test_siswa_tidak_dapat_mengakses_kartu_pembayaran(): void
     {
         $siswaUser = User::factory()->create(['role' => UserRole::Siswa]);
+        $siswaUser->tenants()->syncWithoutDetaching([$this->tenant->id]);
 
         $this->actingAs($siswaUser)
             ->get(KartuPembayaranSiswa::getUrl())

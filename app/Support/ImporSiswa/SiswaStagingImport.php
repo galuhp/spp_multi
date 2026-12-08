@@ -3,6 +3,7 @@
 namespace App\Support\ImporSiswa;
 
 use App\Models\ImportSiswaStaging;
+use App\Support\TenantContext;
 use Maatwebsite\Excel\Concerns\RemembersChunkOffset;
 use Maatwebsite\Excel\Concerns\ToArray;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
@@ -46,6 +47,7 @@ class SiswaStagingImport implements ToArray, WithChunkReading, WithStartRow
             }
 
             $data[] = [
+                'tenant_id' => TenantContext::id(),
                 'batch_id' => $this->batchId,
                 'user_id' => $this->userId,
                 'nama_file' => $this->namaFile,

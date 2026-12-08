@@ -46,7 +46,7 @@ class SiswaSubsidiTest extends TestCase
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
         $this->setUpTenant($this->admin);
 
-        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->firstOrCreate(
+        $this->tahunAjaran = TahunAjaran::query()->firstOrCreate(
             ['nama' => '2026/2027'],
             [
                 'tanggal_mulai' => '2026-07-01',

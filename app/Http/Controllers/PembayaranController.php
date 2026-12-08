@@ -343,6 +343,8 @@ class PembayaranController extends Controller
         }
 
         DB::transaction(function () use ($validated, $siswa, $nominalPerBulan, $tahunMulai, &$createdPembayarans) {
+            $kodeTransaksi = Pembayaran::generateKodeTransaksi();
+
             foreach ($validated['bulan_dibayar'] as $bulan) {
                 $tahun = Pembayaran::tahunUntukBulan($bulan, $tahunMulai);
 
@@ -359,7 +361,7 @@ class PembayaranController extends Controller
                 }
 
                 $pembayaran = Pembayaran::create([
-                    'kode_transaksi' => Pembayaran::generateKodeTransaksi(),
+                    'kode_transaksi' => $kodeTransaksi,
                     'user_id' => auth()->id(),
                     'siswa_id' => $siswa->id,
                     'spp_id' => $siswa->spp_id,

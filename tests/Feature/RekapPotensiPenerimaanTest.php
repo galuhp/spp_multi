@@ -10,6 +10,7 @@ use App\Models\Pembayaran;
 use App\Models\Siswa;
 use App\Models\Spp;
 use App\Models\TahunAjaran;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Laporan\LaporanSppService;
 use Carbon\Carbon;
@@ -19,6 +20,8 @@ use Tests\TestCase;
 class RekapPotensiPenerimaanTest extends TestCase
 {
     use RefreshDatabase;
+
+    private Tenant $tenant;
 
     private User $petugas;
 
@@ -39,9 +42,9 @@ class RekapPotensiPenerimaanTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 09:00:00'));
 
         $this->petugas = User::factory()->create(['role' => UserRole::Petugas]);
-        $this->setUpTenant($this->petugas);
+        $this->tenant = $this->setUpTenant($this->petugas);
 
-        $this->tahunAjaran = TahunAjaran::query()->withoutGlobalScopes()->updateOrCreate(
+        $this->tahunAjaran = TahunAjaran::query()->updateOrCreate(
             ['nama' => '2026/2027'],
             [
                 'tanggal_mulai' => '2026-07-01',
@@ -213,6 +216,7 @@ class RekapPotensiPenerimaanTest extends TestCase
     public function test_siswa_tidak_dapat_mengakses_rekap_potensi(): void
     {
         $siswaUser = User::factory()->create(['role' => UserRole::Siswa]);
+        $siswaUser->tenants()->syncWithoutDetaching([$this->tenant->id]);
 
         $this->actingAs($siswaUser)
             ->get(RekapPotensiPenerimaan::getUrl())

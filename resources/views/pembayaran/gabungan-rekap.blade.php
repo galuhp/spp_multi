@@ -16,7 +16,7 @@
 </head>
 <body class="bg-zinc-100 p-4 sm:p-8 text-zinc-900 antialiased font-print">
     <div class="no-print max-w-4xl mx-auto mb-4 flex items-center justify-between">
-        <a href="{{ route('filament.admin.resources.pembayaran-gabungans.edit', $gabungan) }}" class="text-xs font-semibold text-zinc-600 hover:text-zinc-900">
+        <a href="{{ \App\Filament\Resources\PembayaranGabungans\PembayaranGabunganResource::getUrl('edit', ['record' => $gabungan, 'tenant' => $gabungan->tenant]) }}" class="text-xs font-semibold text-zinc-600 hover:text-zinc-900">
             &larr; Kembali ke Gabungan
         </a>
         <x-print-button onclick="window.print()">

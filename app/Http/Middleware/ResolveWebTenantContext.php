@@ -25,7 +25,11 @@ class ResolveWebTenantContext
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (TenantContext::id() !== null) {
+        if (($existingTenantId = TenantContext::id()) !== null) {
+            if (($slug = Tenant::query()->whereKey($existingTenantId)->value('slug')) !== null) {
+                URL::defaults(['tenant' => $slug]);
+            }
+
             return $next($request);
         }
 

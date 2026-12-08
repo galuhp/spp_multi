@@ -42,6 +42,7 @@ class ProfilUserTest extends TestCase
 
     public function test_guest_is_redirected_when_accessing_profil(): void
     {
+        auth()->logout();
         $response = $this->get(route('profil.index'));
         $response->assertRedirect(route('login'));
     }

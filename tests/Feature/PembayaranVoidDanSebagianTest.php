@@ -41,6 +41,7 @@ class PembayaranVoidDanSebagianTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-05 09:00:00'));
 
         $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->setUpTenant($this->admin);
 
         $this->tahunAjaran = TahunAjaran::query()->updateOrCreate(
             ['nama' => '2026/2027'],
