@@ -16,6 +16,24 @@ use Illuminate\Support\Facades\DB;
 
 class TenantPaymentWebhookController extends Controller
 {
+    public function ping(string $provider, Tenant $tenant): JsonResponse
+    {
+        if (! $tenant->is_active) {
+            return response()->json(['message' => 'Tenant inactive'], 404);
+        }
+
+        if (! array_key_exists($provider, TenantPaymentGateway::providerOptions())) {
+            return response()->json(['message' => 'Unknown payment provider'], 404);
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Webhook endpoint ready. Send payment notifications via HTTP POST.',
+            'provider' => $provider,
+            'tenant' => $tenant->slug,
+        ]);
+    }
+
     public function handle(
         Request $request,
         string $provider,

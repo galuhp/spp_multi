@@ -40,13 +40,39 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
 
     public function mount(): void
     {
-        $config = self::getConfig();
+        $record = PlatformPaymentGateway::query()
+            ->orderByDesc('is_active')
+            ->orderBy('id')
+            ->first();
+
+        $provider = $record?->provider ?? TenantPaymentGateway::PROVIDER_DOIT;
+
+        $this->fillFormForProvider($provider, $record);
+    }
+
+    protected function fillFormForProvider(string $provider, ?PlatformPaymentGateway $existing = null): void
+    {
+        $record = $existing ?? PlatformPaymentGateway::query()
+            ->where('provider', $provider)
+            ->first();
+
+        $creds = $record?->credentials ?? [];
 
         $this->form->fill([
-            'provider' => $config['provider'] ?? TenantPaymentGateway::PROVIDER_DOIT,
-            'is_active' => (bool) ($config['is_active'] ?? false),
-            'is_production' => (bool) ($config['is_production'] ?? false),
-            'credentials' => $config['credentials'] ?? [],
+            'provider' => $provider,
+            'is_active' => (bool) ($record?->is_active ?? false),
+            'is_production' => (bool) ($record?->is_production ?? false),
+            'credentials' => [
+                'api_key' => $creds['api_key'] ?? '',
+                'signing_secret' => $creds['signing_secret'] ?? '',
+                'webhook_secret' => $creds['webhook_secret'] ?? '',
+                'server_key' => $creds['server_key'] ?? '',
+                'client_key' => $creds['client_key'] ?? '',
+                'secret_key' => $creds['secret_key'] ?? '',
+                'callback_token' => $creds['callback_token'] ?? '',
+                'merchant_code' => $creds['merchant_code'] ?? '',
+                'private_key' => $creds['private_key'] ?? '',
+            ],
         ]);
     }
 
@@ -62,7 +88,12 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
                             ->label('Provider Payment Gateway')
                             ->options(TenantPaymentGateway::providerOptions())
                             ->required()
-                            ->live(),
+                            ->live()
+                            ->afterStateUpdated(function (?string $state): void {
+                                if ($state) {
+                                    $this->fillFormForProvider($state);
+                                }
+                            }),
 
                         Grid::make(2)->schema([
                             Toggle::make('is_active')
@@ -187,6 +218,11 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
         ];
     }
 
+    public function getWebhookUrlProperty(): string
+    {
+        return '';
+    }
+
     public function save(): void
     {
         $state = $this->form->getState();
@@ -199,12 +235,16 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
                 ->update(['is_active' => false]);
         }
 
+        $credentials = collect($state['credentials'] ?? [])
+            ->filter(fn ($v): bool => filled($v))
+            ->all();
+
         PlatformPaymentGateway::query()->updateOrCreate(
             ['provider' => $provider],
             [
                 'is_active' => $isActive,
                 'is_production' => (bool) ($state['is_production'] ?? false),
-                'credentials' => (array) ($state['credentials'] ?? []),
+                'credentials' => $credentials,
             ],
         );
 

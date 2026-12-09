@@ -2,7 +2,7 @@
     <form wire:submit="save" class="space-y-6">
         {{ $this->form }}
 
-        @if ($this->webhookUrl)
+        @if ((property_exists($this, 'webhookUrl') || method_exists($this, 'getWebhookUrlProperty')) && $this->webhookUrl)
             <x-filament::section>
                 <x-slot name="heading">
                     URL Webhook / Callback untuk Dashboard Payment Gateway
