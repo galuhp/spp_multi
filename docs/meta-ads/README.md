@@ -101,3 +101,55 @@ Dua format visual siap pakai telah dibuat untuk penempatan **Feed (1:1)** dan **
 - **Otomatis (Advantage+ Placements)** untuk fase Awareness agar CPM lebih murah, dengan fokus aset kreatif pada:
   - Facebook & Instagram **Feed (1:1)**
   - Instagram & Facebook **Stories / Reels (9:16)**
+
+
+---
+
+## 5. Kampanye Tambahan: Pembayaran Online Orang Tua (QRIS, Virtual Account & Payment Gateway)
+
+### Insight Riset
+- **Kecepatan & Kenyamanan:** Orang tua hanya butuh **30–90 detik** dari HP untuk membayar SPP via QRIS atau Virtual Account, tanpa perlu datang ke sekolah atau antre di loket.
+- **Tanpa Kirim Bukti Transfer ke WA:** Pembayaran terverifikasi otomatis (*real-time*) oleh Payment Gateway (**doit.id**, **SumoPod Pay**, **Midtrans**, **Xendit**, **Tripay**, **Duitku**), sehingga bendahara tidak perlu mencocokkan mutasi bank satu per satu.
+- **Kuitansi Instan:** Begitu lunas, status di Portal Siswa langsung berubah **LUNAS** dan kuitansi resmi ber-QR Code siap diunduh atau dikirim ke email orang tua.
+
+### Desain Banner Tambahan
+````carousel
+![Banner Parent Payment Feed 1:1 - E-SPP](./banner-parent-qris-1x1.jpg)
+<!-- slide -->
+![Banner Parent Payment Story/Reels 9:16 - E-SPP](./banner-parent-qris-9x16.jpg)
+````
+
+### Copywriting Tambahan (Fokus: Bayar Online dari HP)
+
+#### Variasi D — Angle Orang Tua Praktis (30 Detik dari Rumah)
+- **Primary Text:**
+  Bayar SPP anak sekarang cukup **30 detik dari rumah**—tanpa antre loket, tanpa kirim screenshot bukti transfer ke WA bendahara! 📱✨
+
+  Dengan **E-SPP**, sekolah Anda bisa menyediakan pembayaran online langsung di Portal Siswa:
+  ✅ **QRIS** (bisa dari semua m-banking & e-wallet)
+  ✅ **Virtual Account & Transfer Bank** (BRI, BNI, Mandiri, dll.)
+  ✅ Status langsung **LUNAS otomatis** & kuitansi QR Code langsung terbit
+
+  Orang tua tenang, bendahara pun bebas lembur cek mutasi bank.
+
+- **Headline:** Bayar SPP 30 Detik via QRIS & Virtual Account
+- **Description:** Portal Siswa terintegrasi Payment Gateway resmi.
+- **CTA Button:** `Pelajari Selengkapnya`
+
+#### Variasi E — Angle Bebas Cek Bukti Transfer (Untuk Kepala Sekolah & Bendahara)
+- **Primary Text:**
+  Capek tiap tanggal muda harus balas ratusan chat WA orang tua yang kirim bukti transfer SPP? 😩
+
+  Aktifkan pembayaran online di **E-SPP**!
+  Orang tua tinggal login ke Portal Siswa, pilih tagihan, lalu bayar lewat **QRIS atau Virtual Account**.
+  Begitu dibayar, sistem otomatis mencatat lunas dan menerbitkan kuitansi resmi.
+
+  Sekolah makin modern, pemasukan tercatat rapi *real-time*.
+
+- **Headline:** Stop Cek Bukti Transfer Manual di WhatsApp
+- **CTA Button:** `Pelajari Selengkapnya`
+
+### Script Video Reels (20 Detik — Fokus Payment Gateway)
+- **0–3s (Hook):** *"Masih terima bukti transfer SPP lewat chat WhatsApp satu per satu?"* (Visual: tumpukan notif chat bukti transfer).
+- **3–12s (Solusi):** *"Di E-SPP, orang tua cukup login Portal Siswa, pilih tagihan, lalu bayar lewat QRIS atau Virtual Account—cuma 30 detik!"* (Visual: orang tua scan QRIS di HP $\rightarrow$ muncul status **LUNAS**).
+- **12–20s (Hasil & CTA):** *"Status langsung lunas otomatis di dashboard bendahara, kuitansi QR Code langsung terbit. Klik Pelajari Selengkapnya untuk coba demo gratis!"*
