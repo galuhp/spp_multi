@@ -45,7 +45,7 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
             ->orderBy('id')
             ->first();
 
-        $provider = $record?->provider ?? TenantPaymentGateway::PROVIDER_DOIT;
+        $provider = $record?->provider ?? TenantPaymentGateway::PROVIDER_DOKU;
 
         $this->fillFormForProvider($provider, $record);
     }
@@ -63,6 +63,7 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
             'is_active' => (bool) ($record?->is_active ?? false),
             'is_production' => (bool) ($record?->is_production ?? false),
             'credentials' => [
+                'client_id' => $creds['client_id'] ?? '',
                 'api_key' => $creds['api_key'] ?? '',
                 'signing_secret' => $creds['signing_secret'] ?? '',
                 'webhook_secret' => $creds['webhook_secret'] ?? '',
@@ -109,6 +110,20 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
                 Section::make('Kredensial API Provider')
                     ->description('Kredensial disimpan secara terenkripsi.')
                     ->schema([
+                        // DOKU
+                        Grid::make(2)
+                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DOKU)
+                            ->schema([
+                                TextInput::make('credentials.client_id')
+                                    ->label('DOKU Client ID')
+                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOKU),
+                                TextInput::make('credentials.secret_key')
+                                    ->label('DOKU Secret Key')
+                                    ->password()
+                                    ->revealable()
+                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOKU),
+                            ]),
+
                         // doit.id
                         Grid::make(2)
                             ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DOIT)
@@ -220,6 +235,12 @@ class SuperAdminPaymentGatewaySettings extends Page implements HasForms
 
     public function getWebhookUrlProperty(): string
     {
+        $provider = (string) ($this->data['provider'] ?? '');
+
+        if ($provider === TenantPaymentGateway::PROVIDER_DOKU) {
+            return route('webhooks.doku.tenant-invoice');
+        }
+
         return '';
     }
 

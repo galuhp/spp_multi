@@ -147,6 +147,10 @@ Route::middleware('auth')->group(function () {
 
 
 
+Route::post('/webhooks/doku/tenant-invoice', [\App\Http\Controllers\DokuWebhookController::class, 'handle'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->name('webhooks.doku.tenant-invoice');
+
 Route::get('/webhooks/tenant-payment/{provider}/{tenant:slug}', [\App\Http\Controllers\TenantPaymentWebhookController::class, 'ping'])
     ->name('webhooks.tenant-payment.ping');
 

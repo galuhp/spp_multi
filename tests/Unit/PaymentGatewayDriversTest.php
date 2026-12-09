@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\StudentPaymentOrder;
 use App\Models\TenantPaymentGateway;
 use App\Services\PaymentGateway\Drivers\DoitDriver;
+use App\Services\PaymentGateway\Drivers\DokuDriver;
 use App\Services\PaymentGateway\Drivers\DuitkuDriver;
 use App\Services\PaymentGateway\Drivers\MidtransDriver;
 use App\Services\PaymentGateway\Drivers\SumopodDriver;
@@ -23,6 +24,7 @@ class PaymentGatewayDriversTest extends TestCase
     {
         $manager = app(PaymentGatewayManager::class);
 
+        $this->assertInstanceOf(DokuDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_DOKU));
         $this->assertInstanceOf(DoitDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_DOIT));
         $this->assertInstanceOf(SumopodDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_SUMOPOD));
         $this->assertInstanceOf(MidtransDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_MIDTRANS));

@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Tenant;
 use App\Models\TenantInvoice;
-use Illuminate\Support\Facades\Http;
+use App\Services\DokuService;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
