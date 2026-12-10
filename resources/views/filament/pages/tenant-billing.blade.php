@@ -11,7 +11,7 @@
         >
             <div class="font-semibold">Akses Fitur Sekolah Ditangguhkan</div>
             <p class="mt-1 text-sm">
-                Sekolah Anda memiliki tagihan bulanan yang belum dilunasi. Silakan selesaikan pembayaran melalui DOKU di bawah ini untuk mengaktifkan kembali seluruh fitur.
+                Sekolah Anda memiliki tagihan bulanan yang belum dilunasi. Silakan selesaikan pembayaran di bawah ini untuk mengaktifkan kembali seluruh fitur.
             </p>
         </div>
     @endif
@@ -79,11 +79,11 @@
                                 <td style="padding: 0.75rem 1rem; text-align: right; white-space: nowrap;">
                                     @if (! $invoice->isPaid() && $invoice->total_amount > 0)
                                         <x-filament::button
-                                            wire:click="payWithDoku({{ $invoice->id }})"
+                                            wire:click="pay({{ $invoice->id }})"
                                             color="primary"
                                             size="sm"
                                         >
-                                            Bayar Sekarang (DOKU)
+                                            Bayar Sekarang
                                         </x-filament::button>
                                     @elseif ($invoice->isPaid())
                                         <x-filament::button

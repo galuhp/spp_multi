@@ -5,39 +5,40 @@ namespace Tests\Unit;
 use App\Models\StudentPaymentOrder;
 use App\Models\TenantPaymentGateway;
 use App\Services\PaymentGateway\Drivers\DoitDriver;
-use App\Services\PaymentGateway\Drivers\DokuDriver;
-use App\Services\PaymentGateway\Drivers\DuitkuDriver;
-use App\Services\PaymentGateway\Drivers\MidtransDriver;
 use App\Services\PaymentGateway\Drivers\SumopodDriver;
-use App\Services\PaymentGateway\Drivers\TripayDriver;
-use App\Services\PaymentGateway\Drivers\XenditDriver;
 use App\Services\PaymentGateway\PaymentGatewayManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
-use RuntimeException;
 use Tests\TestCase;
 
 class PaymentGatewayDriversTest extends TestCase
 {
-    public function test_manager_resolves_all_supported_drivers(): void
+    public function test_manager_resolves_only_doit_and_sumopod_drivers(): void
     {
         $manager = app(PaymentGatewayManager::class);
 
-        $this->assertInstanceOf(DokuDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_DOKU));
+        $this->assertSame([
+            TenantPaymentGateway::PROVIDER_DOIT => 'doit.id',
+            TenantPaymentGateway::PROVIDER_SUMOPOD => 'SumoPod Pay',
+        ], TenantPaymentGateway::providerOptions());
+
         $this->assertInstanceOf(DoitDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_DOIT));
         $this->assertInstanceOf(SumopodDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_SUMOPOD));
-        $this->assertInstanceOf(MidtransDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_MIDTRANS));
-        $this->assertInstanceOf(XenditDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_XENDIT));
-        $this->assertInstanceOf(TripayDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_TRIPAY));
-        $this->assertInstanceOf(DuitkuDriver::class, $manager->driver(TenantPaymentGateway::PROVIDER_DUITKU));
     }
 
-    public function test_manager_throws_exception_for_unknown_provider(): void
+    public function test_manager_throws_exception_for_unsupported_providers(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $manager = app(PaymentGatewayManager::class);
 
-        app(PaymentGatewayManager::class)->driver('unknown_provider');
+        foreach (['unknown_provider', 'doku', 'midtrans', 'xendit', 'tripay', 'duitku'] as $provider) {
+            try {
+                $manager->driver($provider);
+                $this->fail("Expected InvalidArgumentException for provider [{$provider}].");
+            } catch (InvalidArgumentException) {
+                $this->assertTrue(true);
+            }
+        }
     }
 
     public function test_doit_driver_create_checkout_returns_hosted_url(): void
@@ -246,313 +247,5 @@ class PaymentGatewayDriversTest extends TestCase
         $this->assertFalse($result->paid);
         $this->assertTrue($result->failedOrExpired);
         $this->assertSame('SPP-2026-004', $result->orderNumber);
-    }
-
-    public function test_midtrans_driver_create_checkout_uses_sandbox_and_returns_snap_token(): void
-    {
-        Http::fake([
-            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
-                'token' => 'snap-tok-123',
-                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-tok-123',
-            ], 201),
-        ]);
-
-        $order = new StudentPaymentOrder([
-            'order_number' => 'SPP-MID-001',
-            'total_amount' => 250000,
-            'items' => [['label' => 'SPP Juli 2026', 'nominal' => 250000]],
-        ]);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_MIDTRANS,
-            'is_production' => false,
-            'credentials' => ['server_key' => 'SB-Mid-server-test'],
-        ]);
-
-        $result = (new MidtransDriver)->createCheckout(
-            $order,
-            $config,
-            'https://school.test/return',
-            'https://school.test/webhook',
-        );
-
-        $this->assertSame('https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-tok-123', $result['payment_url']);
-        $this->assertSame('snap-tok-123', $result['snap_token']);
-    }
-
-    public function test_midtrans_driver_throws_when_server_key_missing(): void
-    {
-        $this->expectException(RuntimeException::class);
-
-        $order = new StudentPaymentOrder([
-            'order_number' => 'SPP-MID-ERR',
-            'total_amount' => 100000,
-        ]);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_MIDTRANS,
-            'credentials' => [],
-        ]);
-
-        (new MidtransDriver)->createCheckout($order, $config, 'https://school.test/return', 'https://school.test/webhook');
-    }
-
-    public function test_midtrans_driver_verify_webhook_validates_sha512_signature_and_statuses(): void
-    {
-        $serverKey = 'SB-Mid-server-secret';
-        $orderId = 'SPP-MID-001';
-        $statusCode = '200';
-        $grossAmount = '250000.00';
-        $signature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_MIDTRANS,
-            'credentials' => ['server_key' => $serverKey],
-        ]);
-
-        $paidBody = json_encode([
-            'order_id' => $orderId,
-            'status_code' => $statusCode,
-            'gross_amount' => $grossAmount,
-            'signature_key' => $signature,
-            'transaction_status' => 'settlement',
-            'transaction_id' => 'tx-mid-1',
-        ], JSON_THROW_ON_ERROR);
-
-        $paidReq = Request::create('/webhooks/tenant-payment/midtrans/demo', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], $paidBody);
-        $paid = (new MidtransDriver)->verifyWebhook($paidReq, $config);
-
-        $this->assertTrue($paid->valid);
-        $this->assertTrue($paid->paid);
-        $this->assertFalse($paid->failedOrExpired);
-        $this->assertSame(250000, $paid->amount);
-        $this->assertSame('tx-mid-1', $paid->eventId);
-
-        $expireBody = json_encode([
-            'order_id' => $orderId,
-            'status_code' => $statusCode,
-            'gross_amount' => $grossAmount,
-            'signature_key' => $signature,
-            'transaction_status' => 'expire',
-        ], JSON_THROW_ON_ERROR);
-
-        $expireReq = Request::create('/webhooks/tenant-payment/midtrans/demo', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], $expireBody);
-        $expired = (new MidtransDriver)->verifyWebhook($expireReq, $config);
-
-        $this->assertTrue($expired->valid);
-        $this->assertFalse($expired->paid);
-        $this->assertTrue($expired->failedOrExpired);
-
-        $badBody = json_encode([
-            'order_id' => $orderId,
-            'status_code' => $statusCode,
-            'gross_amount' => $grossAmount,
-            'signature_key' => 'invalid-signature',
-            'transaction_status' => 'settlement',
-        ], JSON_THROW_ON_ERROR);
-
-        $badReq = Request::create('/webhooks/tenant-payment/midtrans/demo', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], $badBody);
-        $this->assertFalse((new MidtransDriver)->verifyWebhook($badReq, $config)->valid);
-    }
-
-    public function test_xendit_driver_create_checkout_and_verify_webhook(): void
-    {
-        Http::fake([
-            'https://api.xendit.co/v2/invoices' => Http::response([
-                'id' => 'inv_xendit_1',
-                'invoice_url' => 'https://checkout.xendit.co/web/inv_xendit_1',
-            ], 200),
-        ]);
-
-        $order = new StudentPaymentOrder([
-            'order_number' => 'SPP-XEN-001',
-            'total_amount' => 300000,
-        ]);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_XENDIT,
-            'credentials' => [
-                'secret_key' => 'xnd_development_secret',
-                'callback_token' => 'xnd_cb_token',
-            ],
-        ]);
-
-        $checkout = (new XenditDriver)->createCheckout(
-            $order,
-            $config,
-            'https://school.test/return',
-            'https://school.test/webhook',
-        );
-
-        $this->assertSame('https://checkout.xendit.co/web/inv_xendit_1', $checkout['payment_url']);
-        $this->assertNull($checkout['snap_token']);
-
-        $paidBody = json_encode([
-            'id' => 'inv_xendit_1',
-            'external_id' => 'SPP-XEN-001',
-            'status' => 'PAID',
-            'paid_amount' => 300000,
-        ], JSON_THROW_ON_ERROR);
-
-        $paidReq = Request::create('/webhooks/tenant-payment/xendit/demo', 'POST', [], [], [], [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_CALLBACK_TOKEN' => 'xnd_cb_token',
-        ], $paidBody);
-
-        $paid = (new XenditDriver)->verifyWebhook($paidReq, $config);
-        $this->assertTrue($paid->valid);
-        $this->assertTrue($paid->paid);
-        $this->assertSame('SPP-XEN-001', $paid->orderNumber);
-        $this->assertSame(300000, $paid->amount);
-
-        $badReq = Request::create('/webhooks/tenant-payment/xendit/demo', 'POST', [], [], [], [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_CALLBACK_TOKEN' => 'wrong_token',
-        ], $paidBody);
-
-        $this->assertFalse((new XenditDriver)->verifyWebhook($badReq, $config)->valid);
-    }
-
-    public function test_tripay_driver_create_checkout_and_verify_webhook(): void
-    {
-        Http::fake([
-            'https://tripay.co.id/api-sandbox/transaction/create' => Http::response([
-                'success' => true,
-                'data' => [
-                    'reference' => 'DEV-T123',
-                    'checkout_url' => 'https://tripay.co.id/checkout/DEV-T123',
-                ],
-            ], 200),
-        ]);
-
-        $order = new StudentPaymentOrder([
-            'order_number' => 'SPP-TRI-001',
-            'total_amount' => 175000,
-            'items' => [['label' => 'SPP Agustus 2026', 'nominal' => 175000]],
-        ]);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_TRIPAY,
-            'is_production' => false,
-            'credentials' => [
-                'api_key' => 'tri_api_key',
-                'private_key' => 'tri_priv_key',
-                'merchant_code' => 'T0001',
-                'default_channel' => 'QRIS',
-            ],
-        ]);
-
-        $checkout = (new TripayDriver)->createCheckout(
-            $order,
-            $config,
-            'https://school.test/return',
-            'https://school.test/webhook',
-        );
-
-        $this->assertSame('https://tripay.co.id/checkout/DEV-T123', $checkout['payment_url']);
-        $this->assertNull($checkout['snap_token']);
-
-        $body = json_encode([
-            'reference' => 'DEV-T123',
-            'merchant_ref' => 'SPP-TRI-001',
-            'total_amount' => 175000,
-            'status' => 'PAID',
-        ], JSON_THROW_ON_ERROR);
-
-        $sig = hash_hmac('sha256', $body, 'tri_priv_key');
-
-        $paidReq = Request::create('/webhooks/tenant-payment/tripay/demo', 'POST', [], [], [], [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_CALLBACK_SIGNATURE' => $sig,
-        ], $body);
-
-        $paid = (new TripayDriver)->verifyWebhook($paidReq, $config);
-        $this->assertTrue($paid->valid);
-        $this->assertTrue($paid->paid);
-        $this->assertSame('SPP-TRI-001', $paid->orderNumber);
-        $this->assertSame(175000, $paid->amount);
-
-        $badReq = Request::create('/webhooks/tenant-payment/tripay/demo', 'POST', [], [], [], [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_CALLBACK_SIGNATURE' => 'invalid_sig',
-        ], $body);
-
-        $this->assertFalse((new TripayDriver)->verifyWebhook($badReq, $config)->valid);
-    }
-
-    public function test_duitku_driver_create_checkout_and_verify_webhook(): void
-    {
-        Http::fake([
-            'https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry' => Http::response([
-                'statusCode' => '00',
-                'paymentUrl' => 'https://sandbox.duitku.com/topup/abc123',
-            ], 200),
-        ]);
-
-        $order = new StudentPaymentOrder([
-            'order_number' => 'SPP-DUI-001',
-            'total_amount' => 200000,
-        ]);
-
-        $config = new TenantPaymentGateway([
-            'provider' => TenantPaymentGateway::PROVIDER_DUITKU,
-            'is_production' => false,
-            'credentials' => [
-                'merchant_code' => 'D0001',
-                'api_key' => 'duitku_api_key',
-                'default_channel' => 'SP',
-            ],
-        ]);
-
-        $checkout = (new DuitkuDriver)->createCheckout(
-            $order,
-            $config,
-            'https://school.test/return',
-            'https://school.test/webhook',
-        );
-
-        $this->assertSame('https://sandbox.duitku.com/topup/abc123', $checkout['payment_url']);
-        $this->assertNull($checkout['snap_token']);
-
-        $sig = md5('D0001'.'200000'.'SPP-DUI-001'.'duitku_api_key');
-
-        $paidReq = Request::create('/webhooks/tenant-payment/duitku/demo', 'POST', [
-            'merchantCode' => 'D0001',
-            'amount' => '200000',
-            'merchantOrderId' => 'SPP-DUI-001',
-            'resultCode' => '00',
-            'reference' => 'DUI-REF-1',
-            'signature' => $sig,
-        ]);
-
-        $paid = (new DuitkuDriver)->verifyWebhook($paidReq, $config);
-        $this->assertTrue($paid->valid);
-        $this->assertTrue($paid->paid);
-        $this->assertFalse($paid->failedOrExpired);
-        $this->assertSame('SPP-DUI-001', $paid->orderNumber);
-        $this->assertSame(200000, $paid->amount);
-
-        $failedReq = Request::create('/webhooks/tenant-payment/duitku/demo', 'POST', [
-            'merchantCode' => 'D0001',
-            'amount' => '200000',
-            'merchantOrderId' => 'SPP-DUI-001',
-            'resultCode' => '01',
-            'signature' => $sig,
-        ]);
-
-        $failed = (new DuitkuDriver)->verifyWebhook($failedReq, $config);
-        $this->assertTrue($failed->valid);
-        $this->assertFalse($failed->paid);
-        $this->assertTrue($failed->failedOrExpired);
-
-        $badReq = Request::create('/webhooks/tenant-payment/duitku/demo', 'POST', [
-            'merchantCode' => 'D0001',
-            'amount' => '200000',
-            'merchantOrderId' => 'SPP-DUI-001',
-            'resultCode' => '00',
-            'signature' => 'wrong_md5',
-        ]);
-
-        $this->assertFalse((new DuitkuDriver)->verifyWebhook($badReq, $config)->valid);
     }
 }

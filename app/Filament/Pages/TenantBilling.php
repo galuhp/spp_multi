@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Tenant;
 use App\Models\TenantInvoice;
-use App\Services\DokuService;
+use App\Services\PlatformPaymentService;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -38,7 +38,7 @@ class TenantBilling extends Page
         $tenant = Filament::getTenant();
 
         if (! $tenant instanceof Tenant) {
-            return new Collection();
+            return new Collection;
         }
 
         return $tenant->invoices()
@@ -46,7 +46,7 @@ class TenantBilling extends Page
             ->get();
     }
 
-    public function payWithDoku(int $invoiceId, DokuService $dokuService): void
+    public function pay(int $invoiceId, PlatformPaymentService $platformPaymentService): void
     {
         $tenant = Filament::getTenant();
 
@@ -67,12 +67,12 @@ class TenantBilling extends Page
 
         try {
             $returnUrl = static::getUrl(tenant: $tenant);
-            $paymentUrl = $dokuService->createCheckoutPayment($invoice, $returnUrl);
+            $paymentUrl = $platformPaymentService->createCheckoutPayment($invoice, $returnUrl);
 
             $this->redirect($paymentUrl, navigate: false);
         } catch (Throwable $e) {
             Notification::make()
-                ->title('Gagal memproses pembayaran DOKU')
+                ->title('Gagal memproses pembayaran')
                 ->body($e->getMessage())
                 ->danger()
                 ->send();

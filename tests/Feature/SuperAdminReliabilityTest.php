@@ -127,7 +127,7 @@ class SuperAdminReliabilityTest extends TestCase
             'tenant_id' => $tenant->id,
             'siswa_id' => $siswaId,
             'order_number' => 'ORD-FAIL-001',
-            'provider' => 'midtrans',
+            'provider' => 'doit',
             'total_amount' => 150000,
             'status' => StudentPaymentOrder::STATUS_FAILED,
             'items' => [],

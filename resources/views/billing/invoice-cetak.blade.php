@@ -234,7 +234,7 @@
                     Tanggal Lunas:
                     <strong style="color: #0f172a;">{{ $invoice->paid_at?->format('d M Y H:i') ?? '-' }}</strong>
                 </div>
-                <div class="muted" style="margin-top: 4px;">Metode: <strong style="color: #0f172a;">DOKU Checkout</strong></div>
+                <div class="muted" style="margin-top: 4px;">Metode: <strong style="color: #0f172a;">Pembayaran Online</strong></div>
             </div>
         </div>
 

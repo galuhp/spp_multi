@@ -40,7 +40,7 @@ class SmaDemoInvoiceSeeder extends Seeder
                 'status' => 'unpaid',
                 'due_date' => now()->addDays(7)->toDateString(),
                 'paid_at' => null,
-                'notes' => 'Tagihan uji coba pembayaran DOKU',
+                'notes' => 'Tagihan uji coba pembayaran platform',
             ]
         );
 

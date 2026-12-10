@@ -47,11 +47,12 @@ class PaymentGatewaySettings extends Page
     public function mount(): void
     {
         $config = TenantPaymentGateway::query()
+            ->whereIn('provider', array_keys(TenantPaymentGateway::providerOptions()))
             ->orderByDesc('is_active')
             ->orderBy('id')
             ->first();
 
-        $provider = $config?->provider ?? TenantPaymentGateway::PROVIDER_DOKU;
+        $provider = $config?->provider ?? TenantPaymentGateway::PROVIDER_DOIT;
 
         $this->fillFormForProvider($provider, $config);
     }
@@ -69,15 +70,9 @@ class PaymentGatewaySettings extends Page
             'is_active' => (bool) ($config?->is_active ?? false),
             'is_production' => (bool) ($config?->is_production ?? false),
             'credentials' => [
-                'client_id' => $creds['client_id'] ?? '',
-                'secret_key' => $creds['secret_key'] ?? '',
-                'server_key' => $creds['server_key'] ?? '',
-                'client_key' => $creds['client_key'] ?? '',
-                'callback_token' => $creds['callback_token'] ?? '',
-                'merchant_code' => $creds['merchant_code'] ?? '',
                 'api_key' => $creds['api_key'] ?? '',
-                'private_key' => $creds['private_key'] ?? '',
-                'default_channel' => $creds['default_channel'] ?? '',
+                'signing_secret' => $creds['signing_secret'] ?? '',
+                'webhook_secret' => $creds['webhook_secret'] ?? '',
             ],
         ]);
     }
@@ -117,49 +112,20 @@ class PaymentGatewaySettings extends Page
                 Section::make('Kredensial API Provider')
                     ->description('Kredensial disimpan secara terenkripsi di database.')
                     ->schema([
-                        // DOKU
+                        // doit.id
                         Grid::make(2)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DOKU)
+                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DOIT)
                             ->schema([
-                                TextInput::make('credentials.client_id')
-                                    ->label('DOKU Client ID')
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOKU),
-                                TextInput::make('credentials.secret_key')
-                                    ->label('DOKU Secret Key')
+                                TextInput::make('credentials.api_key')
+                                    ->label('doit.id API Key (pb_test_ / pb_live_)')
                                     ->password()
                                     ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOKU),
-                            ]),
-
-                        // Midtrans
-                        Grid::make(2)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_MIDTRANS)
-                            ->schema([
-                                TextInput::make('credentials.server_key')
-                                    ->label('Midtrans Server Key')
+                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOIT),
+                                TextInput::make('credentials.signing_secret')
+                                    ->label('doit.id Webhook Signing Secret')
                                     ->password()
                                     ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_MIDTRANS),
-                                TextInput::make('credentials.client_key')
-                                    ->label('Midtrans Client Key (Opsional)')
-                                    ->password()
-                                    ->revealable(),
-                            ]),
-
-                        // Xendit
-                        Grid::make(2)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_XENDIT)
-                            ->schema([
-                                TextInput::make('credentials.secret_key')
-                                    ->label('Xendit Secret API Key')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_XENDIT),
-                                TextInput::make('credentials.callback_token')
-                                    ->label('Xendit Callback Verification Token')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_XENDIT),
+                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOIT),
                             ]),
 
                         // SumoPod Pay
@@ -177,63 +143,6 @@ class PaymentGatewaySettings extends Page
                                     ->revealable()
                                     ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_SUMOPOD),
                             ]),
-
-                        // doit.id
-                        Grid::make(2)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DOIT)
-                            ->schema([
-                                TextInput::make('credentials.api_key')
-                                    ->label('doit.id API Key (pb_test_ / pb_live_)')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOIT),
-                                TextInput::make('credentials.signing_secret')
-                                    ->label('doit.id Webhook Signing Secret')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DOIT),
-                            ]),
-
-                        // Tripay
-                        Grid::make(2)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_TRIPAY)
-                            ->schema([
-                                TextInput::make('credentials.merchant_code')
-                                    ->label('Tripay Merchant Code')
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_TRIPAY),
-                                TextInput::make('credentials.api_key')
-                                    ->label('Tripay API Key')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_TRIPAY),
-                                TextInput::make('credentials.private_key')
-                                    ->label('Tripay Private Key')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_TRIPAY),
-                                TextInput::make('credentials.default_channel')
-                                    ->label('Kode Channel Default')
-                                    ->placeholder('QRIS')
-                                    ->helperText('Contoh: QRIS, BRIVA, BCAVA, MANDIRIVA.'),
-                            ]),
-
-                        // Duitku
-                        Grid::make(3)
-                            ->visible(fn (Get $get): bool => $get('provider') === TenantPaymentGateway::PROVIDER_DUITKU)
-                            ->schema([
-                                TextInput::make('credentials.merchant_code')
-                                    ->label('Duitku Merchant Code')
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DUITKU),
-                                TextInput::make('credentials.api_key')
-                                    ->label('Duitku API Key')
-                                    ->password()
-                                    ->revealable()
-                                    ->required(fn (Get $get): bool => (bool) $get('is_active') && $get('provider') === TenantPaymentGateway::PROVIDER_DUITKU),
-                                TextInput::make('credentials.default_channel')
-                                    ->label('Kode Metode Default')
-                                    ->placeholder('SP')
-                                    ->helperText('Contoh: SP (ShopeePay/QRIS), BC (BCA VA), M2 (Mandiri VA).'),
-                            ]),
                     ]),
             ]);
     }
@@ -241,7 +150,7 @@ class PaymentGatewaySettings extends Page
     public function getWebhookUrlProperty(): string
     {
         $tenant = Filament::getTenant();
-        $provider = (string) ($this->data['provider'] ?? TenantPaymentGateway::PROVIDER_DOKU);
+        $provider = (string) ($this->data['provider'] ?? TenantPaymentGateway::PROVIDER_DOIT);
 
         if (! $tenant instanceof Tenant) {
             return '';

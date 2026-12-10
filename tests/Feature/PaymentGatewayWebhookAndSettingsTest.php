@@ -9,7 +9,6 @@ use App\Models\Tenant;
 use App\Models\TenantInvoice;
 use App\Models\TenantPaymentGateway;
 use App\Models\User;
-use App\Services\DokuService;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -19,7 +18,7 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_get_tenant_payment_webhook_returns_ok_status_for_active_tenant_and_valid_provider(): void
+    public function test_get_tenant_payment_webhook_returns_ok_status_for_doit_and_sumopod(): void
     {
         $tenant = Tenant::create([
             'name' => 'SMA Demo',
@@ -35,16 +34,16 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
                 'tenant' => $tenant->slug,
             ]);
 
-        $this->get('/webhooks/tenant-payment/doku/sma-demo')
+        $this->get('/webhooks/tenant-payment/sumopod/sma-demo')
             ->assertOk()
             ->assertJson([
                 'status' => 'ok',
-                'provider' => TenantPaymentGateway::PROVIDER_DOKU,
+                'provider' => TenantPaymentGateway::PROVIDER_SUMOPOD,
                 'tenant' => $tenant->slug,
             ]);
     }
 
-    public function test_get_tenant_payment_webhook_returns_not_found_for_inactive_tenant_or_unknown_provider(): void
+    public function test_get_tenant_payment_webhook_returns_not_found_for_inactive_tenant_or_removed_provider(): void
     {
         Tenant::create([
             'name' => 'SMA Nonaktif',
@@ -61,8 +60,10 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
         $this->get('/webhooks/tenant-payment/doit/sma-nonaktif')
             ->assertNotFound();
 
-        $this->get('/webhooks/tenant-payment/unknown/sma-aktif')
-            ->assertNotFound();
+        foreach (['unknown', 'doku', 'midtrans', 'xendit', 'tripay', 'duitku'] as $provider) {
+            $this->get("/webhooks/tenant-payment/{$provider}/sma-aktif")
+                ->assertNotFound();
+        }
     }
 
     public function test_post_tenant_payment_webhook_route_remains_handled(): void
@@ -80,7 +81,7 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
             ]);
     }
 
-    public function test_doku_tenant_invoice_webhook_marks_invoice_as_paid(): void
+    public function test_platform_payment_webhook_marks_tenant_invoice_as_paid_for_doit(): void
     {
         $tenant = Tenant::create([
             'name' => 'SMA Demo',
@@ -95,68 +96,112 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
             'fee_per_transaction' => 2500,
             'total_amount' => 25000,
             'status' => 'unpaid',
-            'doku_invoice_number' => 'INV-1-2026-12-TEST',
+            'doku_invoice_number' => 'INV-1-2026-12-DOIT',
         ]);
 
-        $clientId = 'BRN-TEST-CLIENT';
-        $secretKey = 'SK-TEST-SECRET';
+        $secret = 'whsec_platform_doit';
 
         PlatformPaymentGateway::query()->create([
-            'provider' => TenantPaymentGateway::PROVIDER_DOKU,
+            'provider' => TenantPaymentGateway::PROVIDER_DOIT,
             'is_active' => true,
             'is_production' => false,
             'credentials' => [
-                'client_id' => $clientId,
-                'secret_key' => $secretKey,
+                'api_key' => 'pb_test_platform',
+                'signing_secret' => $secret,
             ],
         ]);
 
+        $timestamp = '1755612912';
         $body = json_encode([
-            'order' => [
-                'invoice_number' => 'INV-1-2026-12-TEST',
+            'id' => 'evt_platform_1',
+            'type' => 'payment.paid',
+            'data' => [
+                'reference' => 'INV-1-2026-12-DOIT',
                 'amount' => 25000,
-                'currency' => 'IDR',
-            ],
-            'transaction' => [
-                'status' => 'SUCCESS',
+                'status' => 'paid',
             ],
         ], JSON_THROW_ON_ERROR);
 
-        $requestId = 'req-doku-001';
-        $timestamp = now()->utc()->format('Y-m-d\TH:i:s\Z');
-        $digest = base64_encode(hash('sha256', $body, true));
-        $signature = app(DokuService::class)->generateSignature(
-            $clientId,
-            $requestId,
-            $timestamp,
-            '/webhooks/doku/tenant-invoice',
-            $digest,
-            $secretKey,
-        );
+        $signature = hash_hmac('sha256', "{$timestamp}.{$body}", $secret);
 
         $this->call(
             'POST',
-            '/webhooks/doku/tenant-invoice',
+            '/webhooks/platform-payment/doit',
             [],
             [],
             [],
             [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_CLIENT_ID' => $clientId,
-                'HTTP_REQUEST_ID' => $requestId,
-                'HTTP_REQUEST_TIMESTAMP' => $timestamp,
-                'HTTP_SIGNATURE' => $signature,
+                'HTTP_PAYBRIDGE_SIGNATURE' => "t={$timestamp},v1={$signature}",
             ],
             $body,
         )
             ->assertOk()
-            ->assertJson(['message' => 'OK']);
+            ->assertJson(['status' => 'paid']);
 
         $invoice->refresh();
         $this->assertTrue($invoice->isPaid());
     }
 
-    public function test_super_admin_can_access_and_save_doku_platform_payment_gateway_settings(): void
+    public function test_platform_payment_webhook_marks_tenant_invoice_as_paid_for_sumopod(): void
+    {
+        $tenant = Tenant::create([
+            'name' => 'SMA Demo',
+            'slug' => 'sma-demo',
+            'is_active' => true,
+        ]);
+
+        $invoice = TenantInvoice::create([
+            'tenant_id' => $tenant->id,
+            'period' => '2026-12',
+            'transaction_count' => 10,
+            'fee_per_transaction' => 2500,
+            'total_amount' => 25000,
+            'status' => 'unpaid',
+            'doku_invoice_number' => 'INV-1-2026-12-SUMO',
+        ]);
+
+        $secret = 'sumo_platform_secret';
+
+        PlatformPaymentGateway::query()->create([
+            'provider' => TenantPaymentGateway::PROVIDER_SUMOPOD,
+            'is_active' => true,
+            'is_production' => false,
+            'credentials' => [
+                'api_key' => 'sumo_platform_key',
+                'webhook_secret' => $secret,
+            ],
+        ]);
+
+        $body = json_encode([
+            'id' => 'evt_sumo_platform_1',
+            'order_id' => 'INV-1-2026-12-SUMO',
+            'amount' => 25000,
+            'status' => 'PAID',
+        ], JSON_THROW_ON_ERROR);
+
+        $signature = hash_hmac('sha256', $body, $secret);
+
+        $this->call(
+            'POST',
+            '/webhooks/platform-payment/sumopod',
+            [],
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_SUMOPOD_SIGNATURE' => $signature,
+            ],
+            $body,
+        )
+            ->assertOk()
+            ->assertJson(['status' => 'paid']);
+
+        $invoice->refresh();
+        $this->assertTrue($invoice->isPaid());
+    }
+
+    public function test_super_admin_can_access_and_save_doit_platform_payment_gateway_settings(): void
     {
         $superAdmin = User::factory()->create(['is_super_admin' => true]);
         $this->actingAs($superAdmin);
@@ -164,16 +209,21 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
 
         $this->get('/super-admin/super-admin-payment-gateway-settings')
             ->assertOk()
-            ->assertSee('/webhooks/doku/tenant-invoice');
+            ->assertSee('/webhooks/platform-payment/doit')
+            ->assertDontSee('DOKU Checkout')
+            ->assertDontSee('Midtrans')
+            ->assertDontSee('Xendit')
+            ->assertDontSee('Tripay')
+            ->assertDontSee('Duitku');
 
         Livewire::test(SuperAdminPaymentGatewaySettings::class)
             ->fillForm([
-                'provider' => TenantPaymentGateway::PROVIDER_DOKU,
+                'provider' => TenantPaymentGateway::PROVIDER_DOIT,
                 'is_active' => true,
                 'is_production' => false,
                 'credentials' => [
-                    'client_id' => 'BRN-SUPERADMIN',
-                    'secret_key' => 'SK-SUPERADMIN',
+                    'api_key' => 'pb_test_superadmin',
+                    'signing_secret' => 'whsec_superadmin',
                 ],
             ])
             ->call('save')
@@ -181,13 +231,13 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
             ->assertNotified();
 
         $gateway = PlatformPaymentGateway::query()
-            ->where('provider', TenantPaymentGateway::PROVIDER_DOKU)
+            ->where('provider', TenantPaymentGateway::PROVIDER_DOIT)
             ->firstOrFail();
 
         $this->assertTrue($gateway->is_active);
         $this->assertFalse($gateway->is_production);
-        $this->assertSame('BRN-SUPERADMIN', $gateway->credential('client_id'));
-        $this->assertSame('SK-SUPERADMIN', $gateway->credential('secret_key'));
+        $this->assertSame('pb_test_superadmin', $gateway->credential('api_key'));
+        $this->assertSame('whsec_superadmin', $gateway->credential('signing_secret'));
     }
 
     public function test_super_admin_switching_provider_clears_previous_provider_credentials(): void
@@ -216,7 +266,7 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
             ->assertSet('data.credentials.webhook_secret', '');
     }
 
-    public function test_tenant_admin_payment_gateway_settings_displays_webhook_url(): void
+    public function test_tenant_admin_payment_gateway_settings_displays_doit_webhook_url_only(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $tenant = $this->setUpTenant($admin, 'SMA Demo', 'sma-demo');
@@ -224,6 +274,11 @@ class PaymentGatewayWebhookAndSettingsTest extends TestCase
         $this->get("/admin/{$tenant->slug}/payment-gateway-settings")
             ->assertOk()
             ->assertSee('URL Webhook / Callback untuk Dashboard Payment Gateway')
-            ->assertSee('/webhooks/tenant-payment/doku/sma-demo');
+            ->assertSee('/webhooks/tenant-payment/doit/sma-demo')
+            ->assertDontSee('DOKU Checkout')
+            ->assertDontSee('Midtrans')
+            ->assertDontSee('Xendit')
+            ->assertDontSee('Tripay')
+            ->assertDontSee('Duitku');
     }
 }
