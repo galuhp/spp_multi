@@ -1,12 +1,12 @@
-# E-SPP — Sistem Pembayaran SPP Sekolah
+# E-SPP — Sistem Pembayaran SPP Sekolah (Multi-Tenant)
 
-Aplikasi web manajemen pembayaran SPP (Sumbangan Pembinaan Pendidikan) dan biaya pendidikan berbasis **Laravel 13**, **Filament v5**, **Livewire v4**, **PHP 8.5**, **SQLite**, dan **Tailwind CSS v4** (Vite). Mendukung jenjang **SD (Kelas 1–6)**, **SMP (Kelas 7–9)**, hingga **SMA/SMK (Kelas 10–12)** serta **Segmentasi Paket Basic & Pro**.
+Aplikasi web manajemen pembayaran SPP (Sumbangan Pembinaan Pendidikan) dan biaya pendidikan berbasis **Laravel 13**, **Filament v5**, **Livewire v4**, **PHP 8.5**, **MySQL/SQLite**, dan **Tailwind CSS v4** (Vite). Mendukung arsitektur **Multi-Tenant** untuk banyak sekolah dalam satu aplikasi, jenjang **SD (Kelas 1–6)**, **SMP (Kelas 7–9)**, hingga **SMA/SMK (Kelas 10–12)**, **Payment Gateway Online**, serta **Segmentasi Paket Basic & Pro**.
 
 ## Fitur Utama
 
 | Modul | Deskripsi |
 |---|---|
-| **Data Master & Siklus Ajaran** | CRUD Tahun Ajaran, Kompetensi Keahlian (Jurusan), **Master Kelas Lintas Tahun Ajaran** (Tingkat 1–12 / I–XII), dan Siswa (dilengkapi **Tanggal Masuk & Tahun Masuk / Angkatan**, pencarian, filter kelas, impor Excel massal dengan **dukungan kolom Potongan (%)**, & opsi buat akun portal otomatis) |
+| **Data Master & Impor Spreadsheet** | CRUD Tahun Ajaran, Kompetensi Keahlian (Jurusan), **Master Kelas Lintas Tahun Ajaran** (Tingkat 1–12 / I–XII), Impor Data Master (Jurusan, Kelas, Tarif) dengan pratinjau & validasi kolom, dan Siswa (dilengkapi **Tanggal Masuk & Tahun Masuk / Angkatan**, pencarian, filter kelas, impor Excel massal dengan **dukungan kolom Potongan (%)**, & opsi buat akun portal otomatis) |
 | **Tarif SPP & Biaya Non-SPP** | Tarif SPP bulanan per Tahun Ajaran & Tingkat, penetapan otomatis tarif baku tingkat rombel, serta biaya sekali bayar/cicilan (Uang Gedung, Seragam, Praktik, Ujian, atau kategori kustom) |
 | **Subsidi & Potongan Tarif Siswa** | Keringanan tarif per siswa dalam persentase (1–100%), cakupan fleksibel (SPP bulanan, pos tertentu, atau semua tagihan), multi-kategori (Anak Guru, Prestasi, Afirmasi, Yayasan, Khusus), otomatis memotong kewajiban tagihan di kasir, form pembayaran, modal konfirmasi, dan laporan tunggakan |
 | **Kenaikan Kelas & Kelulusan** | Kenaikan kelas massal dengan **Kelas Tujuan Batch** otomatis (tunggakan dihiraukan saat naik kelas & terbawa ke TA baru, dilengkapi tombol & kotak pratinjau interaktif), pencatatan jejak `riwayat_kelas`, fitur *Rollback Batch*, serta **Kelulusan Siswa Tingkat Akhir berproteksi ketat wajib Bebas Tunggakan** |
@@ -19,6 +19,8 @@ Aplikasi web manajemen pembayaran SPP (Sumbangan Pembinaan Pendidikan) dan biaya
 | **Portal Mandiri Siswa** | Siswa/orang tua memantau kartu SPP 12 bulan, deteksi tunggakan tahun ajaran sebelumnya, rincian biaya non-SPP, riwayat transaksi beserta waktu input, dan mencetak ulang kuitansi |
 | **Buku Panduan & SOP Operasional** | Panduan penggunaan sistem lengkap berbasis Markdown interaktif di panel admin (9 Bab SOP), daftar isi cerdas (*smart TOC*), filter topik, tombol **Cetak Panduan** (format buku standar), serta fitur unduh berkas `.md` |
 | **Pengguna, Role & Lisensi Paket** | Empat peran (`admin`, `petugas`, `wali_kelas`, `siswa`), Login Google OAuth, matriks izin modul (`role_permissions`), Log Aktivitas, serta sistem **Segmentasi Paket `basic` & `pro`** |
+| **Multi-Tenant & Panel Super Admin** | Isolasi data per sekolah (`tenant_id` global scope), panel sekolah `/admin/{slug}`, panel Super Admin `/super-admin` (manajemen tenant, impersonate, pengumuman tenant, *System Health Monitor*, dan tagihan bulanan tenant) |
+| **Payment Gateway Online** | Pembayaran tagihan siswa & tagihan tenant melalui 6 provider (**doit.id**, **SumoPod Pay**, **Midtrans**, **Xendit**, **Tripay**, **Duitku**) beserta endpoint webhook `GET`/`POST /webhooks/tenant-payment/{provider}/{tenant}` dengan verifikasi signature |
 
 ## Hak Akses
 
@@ -110,8 +112,10 @@ jurusans ─< kelas (master lintas TA, tingkat 1..12) ─< siswas (tahun_masuk, 
 ## Pengujian
 
 ```bash
-php artisan test
+php artisan test --compact
 ```
+
+Mencakup unit test driver payment gateway (`tests/Unit/PaymentGatewayDriversTest.php` untuk `doit.id`, `SumoPod Pay`, `Midtrans`, `Xendit`, `Tripay`, `Duitku`) dan feature test seluruh panel sekolah & `/super-admin` (`tests/Feature/SuperAdminPagesTest.php`, `PaymentGatewayWebhookAndSettingsTest.php`, dll.).
 
 ## Dokumentasi Tambahan
 
@@ -125,7 +129,7 @@ Proyek ini dibangun di atas framework Laravel yang berlisensi [MIT](https://open
 
 ---
 
-## Fitur Multi-Tenant, Tagihan Bulanan & DOKU
+## Fitur Multi-Tenant, Payment Gateway & Deploy VPS
 
 ### 1. Arsitektur Multi-Tenant
 - **Single Database** dengan kolom `tenant_id` dan Global Scope (`BelongsToTenant`).
@@ -137,48 +141,37 @@ Proyek ini dibangun di atas framework Laravel yang berlisensi [MIT](https://open
   - Generate tagihan bulanan: `php artisan tenants:generate-invoices --period=YYYY-MM`.
   - Jika sekolah memiliki tagihan yang belum lunas, akses fitur sekolah otomatis diarahkan ke halaman pembayaran `/admin/{slug}/tenant-billing` (terhubung dengan **DOKU Checkout API** & webhook `POST /webhooks/doku/tenant-invoice`).
 
-### 2. Panduan Singkat Deploy ke VPS
-1. **Persiapan Server**: Pastikan terpasang PHP 8.3/8.4+, Nginx, MySQL/MariaDB, Redis, Composer, dan Node.js (atau gunakan `provision.sh`).
-2. **Clone & `.env`**:
-   ```bash
-   git clone https://github.com/galuhp/spp_multi.git /var/www/spp_multi
-   cd /var/www/spp_multi
-   cp .env.example .env
-   ```
-   Tambahkan konfigurasi DOKU di `.env`:
-   ```env
-   DOKU_CLIENT_ID=your_client_id
-   DOKU_SECRET_KEY=your_secret_key
-   DOKU_IS_PRODUCTION=true
-   ```
-3. **Install, Build & Migrasi**:
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   npm install && npm run build
-   php artisan key:generate
-   php artisan migrate --force
-   php artisan storage:link
-   php artisan config:cache && php artisan route:cache && php artisan view:cache
-   ```
-4. **Set Super Admin Pertama** (via `php artisan tinker`):
-   ```php
-   \App\Models\User::where('email', 'admin@domain.com')->update(['is_super_admin' => true]);
-   ```
-5. **Cron Job Tagihan Bulanan** (`crontab -e`):
-   ```cron
-   0 1 1 * * cd /var/www/spp_multi && php artisan tenants:generate-invoices >> /dev/null 2>&1
-   ```
+### 2. Payment Gateway Siswa & Platform
+- Pengaturan gateway per sekolah tersedia di `/admin/{slug}/payment-gateway-settings`, dan pengaturan gateway platform di `/super-admin/super-admin-payment-gateway-settings`.
+- Mendukung 6 provider: **doit.id**, **SumoPod Pay**, **Midtrans**, **Xendit**, **Tripay**, dan **Duitku**.
+- Endpoint webhook per tenant:
+  - `GET /webhooks/tenant-payment/{provider}/{tenant}` — health check / verifikasi endpoint aktif (`200 OK`).
+  - `POST /webhooks/tenant-payment/{provider}/{tenant}` — memproses notifikasi pembayaran dan memverifikasi signature provider.
 
-### 3. Cara Install Otomatis di VPS Baru (`provision.sh`)
+### 3. Update Aplikasi di VPS (`deploy-pull.sh`)
+Untuk memperbarui aplikasi yang sudah berjalan di VPS:
+```bash
+bash deploy-pull.sh
+# atau jika perlu rebuild aset frontend:
+BUILD_ASSETS=1 bash deploy-pull.sh
+```
+*(Jika folder `storage/` & `bootstrap/cache/` dimiliki `www-data`, jalankan `git pull` lalu jalankan perintah `php artisan ...` dengan `sudo -u www-data` dan reload `php8.5-fpm`.)*
+
+### 4. Cara Install Otomatis di VPS Baru (`provision.sh`)
 Jalankan perintah berikut sebagai `root` di VPS Ubuntu/Debian baru:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/galuhp/spp_multi/main/provision.sh -o /tmp/provision.sh
 chmod +x /tmp/provision.sh
 DOMAIN=spp.domainanda.com sudo -E bash /tmp/provision.sh
 ```
-Script ini akan otomatis meng-install PHP 8.4, Nginx, MySQL, Redis, Composer, Node.js, dan meng-clone repository ke `/var/www/spp_multi`.
+Script ini akan otomatis meng-install PHP, Nginx, MySQL, Redis, Composer, Node.js, dan meng-clone repository ke `/var/www/spp_multi`.
 
-### 4. Pendaftaran Sekolah Baru (Self-Service)
-- Halaman pendaftaran publik tersedia di `/register-sekolah`.
-- Setelah mengisi data sekolah dan akun admin, sistem mengirim **Signed Verification Link** ke email admin.
-- Setelah link diklik, sekolah otomatis aktif dan admin diarahkan ke `/admin/{slug}`.
+### 5. Set Super Admin Pertama
+```bash
+php artisan tinker --execute '\App\Models\User::where("email", "admin@domain.com")->update(["is_super_admin" => true]);'
+```
+
+### 6. Cron Job Tagihan Bulanan (`crontab -e`)
+```cron
+0 1 1 * * cd /var/www/spp_multi && php artisan tenants:generate-invoices >> /dev/null 2>&1
+```
