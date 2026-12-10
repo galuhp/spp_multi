@@ -36,6 +36,10 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             return $this->isSuperAdmin();
         }
 
+        if ($panel->getId() === 'admin') {
+            return ! $this->isSuperAdmin();
+        }
+
         return true;
     }
 
@@ -78,7 +82,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function getTenants(Panel $panel): Collection
     {
         if ($this->isSuperAdmin()) {
-            return Tenant::query()->where('is_active', true)->get();
+            return new Collection;
         }
 
         return $this->tenants()->where('is_active', true)->get();
@@ -87,7 +91,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function canAccessTenant(Model $tenant): bool
     {
         if ($this->isSuperAdmin()) {
-            return true;
+            return false;
         }
 
         return $this->tenants()

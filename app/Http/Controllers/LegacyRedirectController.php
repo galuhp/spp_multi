@@ -18,7 +18,9 @@ use App\Models\Jurusan;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\Spp;
+use App\Models\Tenant;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -26,6 +28,10 @@ class LegacyRedirectController extends Controller
 {
     public function root(): RedirectResponse
     {
+        if (auth()->user()?->isSuperAdmin()) {
+            return redirect('/super-admin');
+        }
+
         return redirect('/admin');
     }
 
@@ -36,14 +42,33 @@ class LegacyRedirectController extends Controller
 
     public function dashboard(): RedirectResponse
     {
-        return auth()->user()?->isSiswa()
+        $user = auth()->user();
+
+        if ($user instanceof User && $user->isSuperAdmin()) {
+            return redirect('/super-admin');
+        }
+
+        return $user?->isSiswa()
             ? redirect(TagihanSiswa::getUrl())
             : redirect('/admin');
     }
 
     public function profil(): RedirectResponse
     {
-        return redirect('/admin/profile');
+        $user = auth()->user();
+
+        if ($user instanceof User && $user->isSuperAdmin()) {
+            return redirect('/super-admin');
+        }
+
+        $tenant = Filament::getTenant()
+            ?? ($user instanceof User ? $user->tenants()->where('is_active', true)->first() : null);
+
+        if ($tenant instanceof Tenant) {
+            return redirect()->route('filament.admin.auth.profile', ['tenant' => $tenant]);
+        }
+
+        return redirect('/admin');
     }
 
     public function siswaIndex(): RedirectResponse

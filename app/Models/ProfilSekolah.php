@@ -63,26 +63,32 @@ class ProfilSekolah extends Model
             return static::$cachedCurrent[$cacheKey];
         }
 
-        $resolver = function (): self {
+        $resolver = function () use ($tenantId): self {
+            $defaults = [
+                'app_name' => 'E-SPP SEKOLAH',
+                'nama_sekolah' => 'SMK Negeri Contoh',
+                'npsn' => '20100001',
+                'jenjang' => 'SMK',
+                'pemerintah_daerah' => 'PEMERINTAH DAERAH PROVINSI JAWA BARAT',
+                'dinas_pendidikan' => 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
+                'alamat' => 'Jl. Pendidikan No. 123',
+                'kota' => 'Bandung',
+                'kode_pos' => '40123',
+                'no_telp' => '(022) 1234567',
+                'email' => 'info@smknegericontoh.sch.id',
+                'website' => 'https://www.smknegericontoh.sch.id',
+                'nama_kepala_sekolah' => 'Drs. H. Rahmat Hidayat, M.M.Pd.',
+                'nip_kepala_sekolah' => '19700101 199503 1 001',
+            ];
+
+            if ($tenantId === null) {
+                return new self($defaults);
+            }
+
             $profile = static::first();
 
             if ($profile === null) {
-                $profile = static::create([
-                    'app_name' => 'E-SPP SEKOLAH',
-                    'nama_sekolah' => 'SMK Negeri Contoh',
-                    'npsn' => '20100001',
-                    'jenjang' => 'SMK',
-                    'pemerintah_daerah' => 'PEMERINTAH DAERAH PROVINSI JAWA BARAT',
-                    'dinas_pendidikan' => 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
-                    'alamat' => 'Jl. Pendidikan No. 123',
-                    'kota' => 'Bandung',
-                    'kode_pos' => '40123',
-                    'no_telp' => '(022) 1234567',
-                    'email' => 'info@smknegericontoh.sch.id',
-                    'website' => 'https://www.smknegericontoh.sch.id',
-                    'nama_kepala_sekolah' => 'Drs. H. Rahmat Hidayat, M.M.Pd.',
-                    'nip_kepala_sekolah' => '19700101 199503 1 001',
-                ]);
+                $profile = static::create($defaults);
             }
 
             return $profile;

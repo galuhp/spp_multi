@@ -70,7 +70,10 @@ class AdminPanelProvider extends PanelProvider
             ->customizer(authorize: function (): bool {
                 $user = Filament::auth()->user();
 
-                return $user instanceof User && $user->isAdmin();
+                return $user instanceof User
+                    && ! $user->isSuperAdmin()
+                    && $user->isAdmin()
+                    && Filament::getTenant() !== null;
             })
             ->preferences(
                 load: fn (): array => GlobalThemePreferenceStore::read(),
@@ -130,7 +133,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Blue,
                 'gray' => Color::Slate,
             ])
-            ->profile()
+            ->profile(isSimple: false)
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action->label('Profil Saya'),
                 'logout' => fn (Action $action): Action => $action->label('Keluar'),

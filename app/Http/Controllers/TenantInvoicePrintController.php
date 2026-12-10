@@ -18,7 +18,7 @@ class TenantInvoicePrintController extends Controller
         $invoice->loadMissing('tenant');
 
         abort_if($invoice->tenant === null, 404);
-        abort_unless($user->canAccessTenant($invoice->tenant), 403);
+        abort_unless($user->isSuperAdmin() || $user->canAccessTenant($invoice->tenant), 403);
 
         return view('billing.invoice-cetak', [
             'invoice' => $invoice,

@@ -55,6 +55,7 @@ class ProfilUserTest extends TestCase
         $response->assertSee('Bambang Sudirman');
         $response->assertSee('bambang@sekolah.sch.id');
         $response->assertSee('Profil Saya');
+        $response->assertSee('meui-appearance');
     }
 
     public function test_user_can_update_profile_info(): void

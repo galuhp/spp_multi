@@ -43,7 +43,7 @@ class MultiTenantTest extends TestCase
         $this->assertSame('TKJ', Jurusan::first()->nama);
     }
 
-    public function test_user_can_only_access_assigned_active_tenants_unless_super_admin(): void
+    public function test_regular_user_can_only_access_assigned_active_tenants_and_super_admin_cannot_access_tenant_panel(): void
     {
         $tenantA = Tenant::create(['name' => 'SMK Negeri 1', 'slug' => 'smkn-1', 'is_active' => true]);
         $tenantB = Tenant::create(['name' => 'SMK Negeri 2', 'slug' => 'smkn-2', 'is_active' => true]);
@@ -54,15 +54,27 @@ class MultiTenantTest extends TestCase
 
         $superAdmin = User::factory()->create(['is_super_admin' => true]);
 
-        $panel = Filament::getPanel('admin');
+        $adminPanel = Filament::getPanel('admin');
+        $superAdminPanel = Filament::getPanel('super-admin');
 
+        $this->assertTrue($regularUser->canAccessPanel($adminPanel));
         $this->assertTrue($regularUser->canAccessTenant($tenantA));
         $this->assertFalse($regularUser->canAccessTenant($tenantB));
         $this->assertFalse($regularUser->canAccessTenant($inactiveTenant));
-        $this->assertCount(1, $regularUser->getTenants($panel));
+        $this->assertCount(1, $regularUser->getTenants($adminPanel));
 
-        $this->assertTrue($superAdmin->canAccessTenant($tenantA));
-        $this->assertTrue($superAdmin->canAccessTenant($tenantB));
-        $this->assertCount(2, $superAdmin->getTenants($panel));
+        $this->assertTrue($superAdmin->canAccessPanel($superAdminPanel));
+        $this->assertFalse($superAdmin->canAccessPanel($adminPanel));
+        $this->assertFalse($superAdmin->canAccessTenant($tenantA));
+        $this->assertFalse($superAdmin->canAccessTenant($tenantB));
+        $this->assertCount(0, $superAdmin->getTenants($adminPanel));
+
+        $this->actingAs($superAdmin)
+            ->get('/')
+            ->assertRedirect('/super-admin');
+
+        $this->actingAs($superAdmin)
+            ->get("/admin/{$tenantA->slug}")
+            ->assertForbidden();
     }
 }
