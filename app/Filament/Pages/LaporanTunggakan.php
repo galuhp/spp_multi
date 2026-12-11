@@ -3,10 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Exports\LaporanTunggakanExport;
+use App\Models\ClientAccessLog;
 use App\Models\Kelas;
+use App\Models\ProfilSekolah;
 use App\Models\RolePermission;
 use App\Models\Siswa;
-use App\Models\Spp;
 use App\Models\TahunAjaran;
 use App\Support\Laporan\LaporanSppService;
 use BackedEnum;
@@ -140,10 +141,18 @@ class LaporanTunggakan extends Page
                 ->label('Ekspor Excel')
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
-                ->action(fn () => Excel::download(
-                    new LaporanTunggakanExport($this->laporan['siswa']),
-                    'laporan-tunggakan-'.now()->format('Ymd-His').'.xlsx',
-                )),
+                ->action(function () {
+                    ClientAccessLog::record(
+                        event: ClientAccessLog::EVENT_EXPORT,
+                        metadata: ['export' => 'laporan-tunggakan'],
+                        statusCode: 200,
+                    );
+
+                    return Excel::download(
+                        new LaporanTunggakanExport($this->laporan['siswa']),
+                        'laporan-tunggakan-'.now()->format('Ymd-His').'.xlsx',
+                    );
+                }),
 
             Action::make('cetak')
                 ->label('Cetak Rekap Laporan')
@@ -206,7 +215,7 @@ class LaporanTunggakan extends Page
      */
     public function getTingkatListProperty(): array
     {
-        return \App\Models\ProfilSekolah::tingkatSppOptions();
+        return ProfilSekolah::tingkatSppOptions();
     }
 
     /**

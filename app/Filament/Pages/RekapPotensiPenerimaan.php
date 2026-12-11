@@ -3,10 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Exports\RekapPotensiPenerimaanExport;
+use App\Models\ClientAccessLog;
 use App\Models\Jurusan;
 use App\Models\Kelas;
+use App\Models\ProfilSekolah;
 use App\Models\RolePermission;
-use App\Models\Spp;
 use App\Models\TahunAjaran;
 use App\Support\Laporan\LaporanSppService;
 use BackedEnum;
@@ -95,10 +96,18 @@ class RekapPotensiPenerimaan extends Page
                 ->label('Ekspor Excel')
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
-                ->action(fn () => Excel::download(
-                    new RekapPotensiPenerimaanExport($this->rekap['baris']),
-                    'rekap-potensi-penerimaan-'.now()->format('Ymd-His').'.xlsx',
-                )),
+                ->action(function () {
+                    ClientAccessLog::record(
+                        event: ClientAccessLog::EVENT_EXPORT,
+                        metadata: ['export' => 'rekap-potensi-penerimaan'],
+                        statusCode: 200,
+                    );
+
+                    return Excel::download(
+                        new RekapPotensiPenerimaanExport($this->rekap['baris']),
+                        'rekap-potensi-penerimaan-'.now()->format('Ymd-His').'.xlsx',
+                    );
+                }),
             Action::make('cetak')
                 ->label('Cetak Laporan / PDF')
                 ->icon(Heroicon::OutlinedPrinter)
@@ -179,6 +188,6 @@ class RekapPotensiPenerimaan extends Page
      */
     public function getTingkatListProperty(): array
     {
-        return \App\Models\ProfilSekolah::tingkatSppOptions();
+        return ProfilSekolah::tingkatSppOptions();
     }
 }

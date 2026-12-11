@@ -2,19 +2,29 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuktiPembayaranController;
+use App\Http\Controllers\ForcePasswordChangeController;
+use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\ImporMasterController;
 use App\Http\Controllers\ImporSiswaController;
 use App\Http\Controllers\JurusanController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\LegacyRedirectController;
+use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PembayaranGabunganController;
+use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\PlatformPaymentWebhookController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilSekolahController;
+use App\Http\Controllers\SchoolRegistrationController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\SiswaPortalController;
 use App\Http\Controllers\SppController;
+use App\Http\Controllers\TenantInvoicePrintController;
+use App\Http\Controllers\TenantPaymentWebhookController;
 use App\Http\Controllers\UserController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to Filament panel
@@ -22,6 +32,7 @@ Route::get('/', [LegacyRedirectController::class, 'root']);
 
 // Public Digital Receipt Verification (QR Code Scan)
 Route::get('/bukti/{kode}/{token}', [BuktiPembayaranController::class, 'show'])
+    ->middleware('access-log:print.dokumen')
     ->name('bukti.pembayaran');
 
 // Authentication Routes
@@ -33,14 +44,14 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Unduhan pendukung impor siswa massal (admin).
-Route::middleware(['auth', 'role:admin'])->group(function () {
+Route::middleware(['auth', 'role:admin', 'access-log:export.berkas'])->group(function () {
     Route::get('/impor-siswa/template', [ImporSiswaController::class, 'template'])->name('impor-siswa.template');
     Route::get('/impor-siswa/{batchId}/error', [ImporSiswaController::class, 'laporanError'])->name('impor-siswa.error');
 
     // Unduhan template impor data master (admin).
-    Route::get('/impor-master/template/jurusan', [\App\Http\Controllers\ImporMasterController::class, 'templateJurusan'])->name('impor.template.jurusan');
-    Route::get('/impor-master/template/kelas', [\App\Http\Controllers\ImporMasterController::class, 'templateKelas'])->name('impor.template.kelas');
-    Route::get('/impor-master/template/tarif', [\App\Http\Controllers\ImporMasterController::class, 'templateTarif'])->name('impor.template.tarif');
+    Route::get('/impor-master/template/jurusan', [ImporMasterController::class, 'templateJurusan'])->name('impor.template.jurusan');
+    Route::get('/impor-master/template/kelas', [ImporMasterController::class, 'templateKelas'])->name('impor.template.kelas');
+    Route::get('/impor-master/template/tarif', [ImporMasterController::class, 'templateTarif'])->name('impor.template.tarif');
 });
 
 // Protected Routes
@@ -53,15 +64,17 @@ Route::middleware('auth')->group(function () {
     Route::put('/profil/password', [ProfilController::class, 'updatePassword'])->name('profil.password');
 
     // Unduh Dokumen Buku Panduan Penggunaan
-    Route::get('/panduan/unduh', [\App\Http\Controllers\PanduanController::class, 'unduh'])
+    Route::get('/panduan/unduh', [PanduanController::class, 'unduh'])
+        ->middleware('access-log:export.berkas')
         ->name('panduan.unduh');
 
     // Cetak / Simpan PDF Invoice Tagihan Tenant
-    Route::get('/tenant-invoices/{invoice}/cetak', \App\Http\Controllers\TenantInvoicePrintController::class)
+    Route::get('/tenant-invoices/{invoice}/cetak', TenantInvoicePrintController::class)
+        ->middleware('access-log:print.dokumen')
         ->name('tenant-invoices.cetak');
 
     // Keluar dari mode impersonate tenant kembali ke SuperAdmin
-    Route::post('/impersonate/leave', [\App\Http\Controllers\ImpersonationController::class, 'leave'])
+    Route::post('/impersonate/leave', [ImpersonationController::class, 'leave'])
         ->name('impersonate.leave');
 
     // Admin & Petugas (Staff) Routes
@@ -79,24 +92,46 @@ Route::middleware('auth')->group(function () {
         Route::post('/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
 
         // Cetak Pembayaran Gabungan (static routes must stay above the dynamic receipt route)
-        Route::get('/pembayaran/gabungan/{gabungan}/kuitansi', [PembayaranGabunganController::class, 'kuitansi'])->name('pembayaran.gabungan.kuitansi');
-        Route::get('/pembayaran/gabungan/{gabungan}/rekap', [PembayaranGabunganController::class, 'rekap'])->name('pembayaran.gabungan.rekap');
-        Route::get('/pembayaran/gabungan-template', [PembayaranGabunganController::class, 'template'])->name('pembayaran.gabungan.template');
-        Route::get('/pembayaran/gabungan/{gabungan}/error', [PembayaranGabunganController::class, 'unduhError'])->name('pembayaran.gabungan.error');
+        Route::get('/pembayaran/gabungan/{gabungan}/kuitansi', [PembayaranGabunganController::class, 'kuitansi'])
+            ->middleware('access-log:print.dokumen')
+            ->name('pembayaran.gabungan.kuitansi');
+        Route::get('/pembayaran/gabungan/{gabungan}/rekap', [PembayaranGabunganController::class, 'rekap'])
+            ->middleware('access-log:print.dokumen')
+            ->name('pembayaran.gabungan.rekap');
+        Route::get('/pembayaran/gabungan-template', [PembayaranGabunganController::class, 'template'])
+            ->middleware('access-log:export.berkas')
+            ->name('pembayaran.gabungan.template');
+        Route::get('/pembayaran/gabungan/{gabungan}/error', [PembayaranGabunganController::class, 'unduhError'])
+            ->middleware('access-log:export.berkas')
+            ->name('pembayaran.gabungan.error');
 
         Route::get('/pembayaran/{pembayaran}', [PembayaranController::class, 'show'])->name('pembayaran.show');
-        Route::get('/pembayaran/{pembayaran}/cetak', [PembayaranController::class, 'cetak'])->name('pembayaran.cetak');
+        Route::get('/pembayaran/{pembayaran}/cetak', [PembayaranController::class, 'cetak'])
+            ->middleware('access-log:print.dokumen')
+            ->name('pembayaran.cetak');
 
         // Cetak Rekap & Bukti Pengeluaran Kas
-        Route::get('/pengeluaran/rekap/cetak', [\App\Http\Controllers\PengeluaranController::class, 'cetakRekap'])->name('pengeluaran.rekap.cetak');
-        Route::get('/pengeluaran/{pengeluaran}/cetak', [\App\Http\Controllers\PengeluaranController::class, 'cetak'])->name('pengeluaran.cetak');
+        Route::get('/pengeluaran/rekap/cetak', [PengeluaranController::class, 'cetakRekap'])
+            ->middleware('access-log:print.dokumen')
+            ->name('pengeluaran.rekap.cetak');
+        Route::get('/pengeluaran/{pengeluaran}/cetak', [PengeluaranController::class, 'cetak'])
+            ->middleware('access-log:print.dokumen')
+            ->name('pengeluaran.cetak');
 
         // Laporan & Rekap Pembayaran
         Route::get('/laporan', [LegacyRedirectController::class, 'laporanIndex'])->name('laporan.index');
-        Route::get('/laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
-        Route::get('/laporan/tunggakan/cetak', [LaporanController::class, 'cetakTunggakan'])->name('laporan.tunggakan.cetak');
-        Route::get('/laporan/potensi/cetak', [LaporanController::class, 'cetakPotensi'])->name('laporan.potensi.cetak');
-        Route::get('/laporan/kartu/cetak', [LaporanController::class, 'cetakKartu'])->name('laporan.kartu.cetak');
+        Route::get('/laporan/cetak', [LaporanController::class, 'cetak'])
+            ->middleware('access-log:print.dokumen')
+            ->name('laporan.cetak');
+        Route::get('/laporan/tunggakan/cetak', [LaporanController::class, 'cetakTunggakan'])
+            ->middleware('access-log:print.dokumen')
+            ->name('laporan.tunggakan.cetak');
+        Route::get('/laporan/potensi/cetak', [LaporanController::class, 'cetakPotensi'])
+            ->middleware('access-log:print.dokumen')
+            ->name('laporan.potensi.cetak');
+        Route::get('/laporan/kartu/cetak', [LaporanController::class, 'cetakKartu'])
+            ->middleware('access-log:print.dokumen')
+            ->name('laporan.kartu.cetak');
     });
 
     // Admin Only Routes
@@ -140,39 +175,40 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:siswa')->prefix('portal')->name('portal.')->group(function () {
         Route::get('/riwayat', [LegacyRedirectController::class, 'portalRiwayat'])->name('riwayat');
         Route::get('/tagihan', [LegacyRedirectController::class, 'portalTagihan'])->name('tagihan');
-        Route::get('/kuitansi/{pembayaran}', [SiswaPortalController::class, 'cetakKuitansi'])->name('kuitansi');
+        Route::get('/kuitansi/{pembayaran}', [SiswaPortalController::class, 'cetakKuitansi'])
+            ->middleware('access-log:print.dokumen')
+            ->name('kuitansi');
     });
 });
 
-
-
-
-Route::get('/webhooks/platform-payment/{provider}', [\App\Http\Controllers\PlatformPaymentWebhookController::class, 'ping'])
+Route::get('/webhooks/platform-payment/{provider}', [PlatformPaymentWebhookController::class, 'ping'])
     ->name('webhooks.platform-payment.ping');
 
-Route::post('/webhooks/platform-payment/{provider}', [\App\Http\Controllers\PlatformPaymentWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+Route::post('/webhooks/platform-payment/{provider}', [PlatformPaymentWebhookController::class, 'handle'])
+    ->middleware('access-log:webhook.payment')
+    ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('webhooks.platform-payment');
 
-Route::get('/webhooks/tenant-payment/{provider}/{tenant:slug}', [\App\Http\Controllers\TenantPaymentWebhookController::class, 'ping'])
+Route::get('/webhooks/tenant-payment/{provider}/{tenant:slug}', [TenantPaymentWebhookController::class, 'ping'])
     ->name('webhooks.tenant-payment.ping');
 
-Route::post('/webhooks/tenant-payment/{provider}/{tenant:slug}', [\App\Http\Controllers\TenantPaymentWebhookController::class, 'handle'])
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+Route::post('/webhooks/tenant-payment/{provider}/{tenant:slug}', [TenantPaymentWebhookController::class, 'handle'])
+    ->middleware('access-log:webhook.payment')
+    ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('webhooks.tenant-payment');
 
-Route::get('/register-sekolah', [\App\Http\Controllers\SchoolRegistrationController::class, 'showForm'])
+Route::get('/register-sekolah', [SchoolRegistrationController::class, 'showForm'])
     ->name('school.register.form');
-Route::post('/register-sekolah', [\App\Http\Controllers\SchoolRegistrationController::class, 'register'])
+Route::post('/register-sekolah', [SchoolRegistrationController::class, 'register'])
     ->middleware('throttle:5,1')
     ->name('school.register.submit');
-Route::get('/register-sekolah/verify/{user}/{tenant}', [\App\Http\Controllers\SchoolRegistrationController::class, 'verify'])
+Route::get('/register-sekolah/verify/{user}/{tenant}', [SchoolRegistrationController::class, 'verify'])
     ->middleware('signed')
     ->name('school.verify');
 
 Route::middleware('auth')->group(function (): void {
-    Route::get('/force-change-password', [\App\Http\Controllers\ForcePasswordChangeController::class, 'show'])
+    Route::get('/force-change-password', [ForcePasswordChangeController::class, 'show'])
         ->name('password.force-change');
-    Route::post('/force-change-password', [\App\Http\Controllers\ForcePasswordChangeController::class, 'update'])
+    Route::post('/force-change-password', [ForcePasswordChangeController::class, 'update'])
         ->name('password.force-change.update');
 });

@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\EnsureProTier;
+use App\Http\Middleware\RecordClientAccessLog;
+use App\Http\Middleware\ResolveWebTenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,17 +18,18 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->appendToGroup('web', [
-            \App\Http\Middleware\ResolveWebTenantContext::class,
+            ResolveWebTenantContext::class,
         ]);
 
         $middleware->prependToPriorityList(
-            \Illuminate\Routing\Middleware\SubstituteBindings::class,
-            \App\Http\Middleware\ResolveWebTenantContext::class,
+            SubstituteBindings::class,
+            ResolveWebTenantContext::class,
         );
 
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
-            'pro' => \App\Http\Middleware\EnsureProTier::class,
+            'role' => CheckRole::class,
+            'pro' => EnsureProTier::class,
+            'access-log' => RecordClientAccessLog::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

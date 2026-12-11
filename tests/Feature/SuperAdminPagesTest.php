@@ -107,6 +107,7 @@ class SuperAdminPagesTest extends TestCase
             '/super-admin/tenant-announcements',
             '/super-admin/tenant-announcements/create',
             "/super-admin/tenant-announcements/{$announcement->id}/edit",
+            '/super-admin/client-access-logs',
         ];
 
         foreach ($urls as $url) {

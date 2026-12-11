@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Exports\LaporanPembayaranExport;
+use App\Models\ClientAccessLog;
 use App\Models\Kelas;
 use App\Models\Pembayaran;
 use App\Models\RolePermission;
@@ -78,10 +79,18 @@ class LaporanPembayaran extends Page
                 ->label('Ekspor Excel')
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('success')
-                ->action(fn () => Excel::download(
-                    new LaporanPembayaranExport($this->filteredPembayarans),
-                    'laporan-pembayaran-'.now()->format('Ymd-His').'.xlsx',
-                )),
+                ->action(function () {
+                    ClientAccessLog::record(
+                        event: ClientAccessLog::EVENT_EXPORT,
+                        metadata: ['export' => 'laporan-pembayaran'],
+                        statusCode: 200,
+                    );
+
+                    return Excel::download(
+                        new LaporanPembayaranExport($this->filteredPembayarans),
+                        'laporan-pembayaran-'.now()->format('Ymd-His').'.xlsx',
+                    );
+                }),
             Action::make('cetak')
                 ->label('Cetak Laporan / PDF')
                 ->icon(Heroicon::OutlinedPrinter)
