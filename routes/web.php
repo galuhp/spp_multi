@@ -24,7 +24,7 @@ use App\Http\Controllers\SppController;
 use App\Http\Controllers\TenantInvoicePrintController;
 use App\Http\Controllers\TenantPaymentWebhookController;
 use App\Http\Controllers\UserController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to Filament panel
@@ -186,7 +186,7 @@ Route::get('/webhooks/platform-payment/{provider}', [PlatformPaymentWebhookContr
 
 Route::post('/webhooks/platform-payment/{provider}', [PlatformPaymentWebhookController::class, 'handle'])
     ->middleware('access-log:webhook.payment')
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('webhooks.platform-payment');
 
 Route::get('/webhooks/tenant-payment/{provider}/{tenant:slug}', [TenantPaymentWebhookController::class, 'ping'])
@@ -194,7 +194,7 @@ Route::get('/webhooks/tenant-payment/{provider}/{tenant:slug}', [TenantPaymentWe
 
 Route::post('/webhooks/tenant-payment/{provider}/{tenant:slug}', [TenantPaymentWebhookController::class, 'handle'])
     ->middleware('access-log:webhook.payment')
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('webhooks.tenant-payment');
 
 Route::get('/register-sekolah', [SchoolRegistrationController::class, 'showForm'])
