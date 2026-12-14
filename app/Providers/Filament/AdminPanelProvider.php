@@ -90,6 +90,7 @@ class AdminPanelProvider extends PanelProvider
                 EnsureTenantInvoiceIsPaid::class,
             ], isPersistent: true)
             ->login(Login::class)
+            ->passwordReset()
             ->plugin($socialitePlugin)
             ->plugin($meuiPlugin)
             ->renderHook(
