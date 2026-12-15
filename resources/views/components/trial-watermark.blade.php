@@ -17,7 +17,7 @@
             font-size: 6rem;
             font-weight: 900;
             letter-spacing: 0.25em;
-            color: rgba(217, 119, 6, 0.14);
+            color: rgba(180, 83, 9, 0.11);
             pointer-events: none;
             user-select: none;
             z-index: 9999;
