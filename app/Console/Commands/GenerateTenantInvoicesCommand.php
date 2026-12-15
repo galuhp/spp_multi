@@ -40,6 +40,10 @@ class GenerateTenantInvoicesCommand extends Command
         $tenants = Tenant::query()->where('is_active', true)->get();
 
         foreach ($tenants as $tenant) {
+            if ($tenant->isOnTrial()) {
+                continue;
+            }
+
             $existing = TenantInvoice::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('period', $period)

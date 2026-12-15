@@ -23,6 +23,7 @@
     </style>
 </head>
 <body class="bg-zinc-100 p-4 sm:p-8 text-zinc-900 antialiased font-print">
+    <x-trial-watermark />
     <div class="no-print max-w-3xl mx-auto mb-4 flex items-center justify-between">
         <a href="{{ route('filament.admin.resources.pengeluaran-sekolahs.index') }}" class="text-xs font-semibold text-zinc-600 hover:text-zinc-900">
             &larr; Kembali ke Daftar Pengeluaran

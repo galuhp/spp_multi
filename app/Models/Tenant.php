@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'domain', 'is_active', 'fee_per_transaction', 'settings'])]
+#[Fillable(['name', 'slug', 'domain', 'is_active', 'trial_ends_at', 'fee_per_transaction', 'settings'])]
 class Tenant extends Model implements HasName
 {
     use HasFactory;
@@ -21,6 +21,7 @@ class Tenant extends Model implements HasName
     {
         return [
             'is_active' => 'boolean',
+            'trial_ends_at' => 'datetime',
             'fee_per_transaction' => 'integer',
             'settings' => 'array',
         ];
@@ -136,5 +137,28 @@ class Tenant extends Model implements HasName
         }
 
         return $this->siswas()->withoutGlobalScopes()->where('tenant_id', $this->id)->count() < $max;
+    }
+
+    public function isOnTrial(): bool
+    {
+        return $this->trial_ends_at !== null && $this->trial_ends_at->isFuture();
+    }
+
+    public function isTrialExpired(): bool
+    {
+        if ($this->trial_ends_at === null || $this->trial_ends_at->isFuture()) {
+            return false;
+        }
+
+        return ! $this->invoices()->where('status', 'paid')->exists();
+    }
+
+    public function trialDaysRemaining(): int
+    {
+        if (! $this->isOnTrial()) {
+            return 0;
+        }
+
+        return max(1, (int) ceil(now()->floatDiffInDays($this->trial_ends_at, false)));
     }
 }

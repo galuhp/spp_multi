@@ -102,6 +102,10 @@ class AdminPanelProvider extends PanelProvider
                 fn (): View => view('filament.partials.sidebar-styles'),
             )
             ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): View => view('filament.partials.trial-badge'),
+            )
+            ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
                 fn (): View => view('filament.partials.pembayaran-form-scripts'),
             )

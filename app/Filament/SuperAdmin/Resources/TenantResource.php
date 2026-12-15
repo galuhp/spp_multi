@@ -77,6 +77,10 @@ class TenantResource extends Resource
                 Toggle::make('is_active')
                     ->label('Aktif')
                     ->default(true),
+                \Filament\Forms\Components\DateTimePicker::make('trial_ends_at')
+                    ->label('Masa Trial Berakhir')
+                    ->nullable()
+                    ->helperText('Kosongkan jika bukan masa trial. Selama masa trial, sekolah tidak ditagih dan tampil label/watermark TRIAL.'),
                 Toggle::make('settings.disable_user_creation')
                     ->label('Nonaktifkan Pembuatan User Baru (Disable User Creation)')
                     ->helperText('Jika aktif, admin sekolah ini tidak dapat menambah user baru.'),
@@ -227,6 +231,15 @@ class TenantResource extends Resource
                 IconColumn::make('is_active')
                     ->label('Aktif')
                     ->boolean(),
+                TextColumn::make('trial_ends_at')
+                    ->label('Trial')
+                    ->badge()
+                    ->formatStateUsing(fn (Tenant $record): string => $record->isOnTrial()
+                        ? 'TRIAL (' . $record->trialDaysRemaining() . ' hr)'
+                        : ($record->trial_ends_at ? 'Berakhir' : '-'))
+                    ->color(fn (Tenant $record): string => $record->isOnTrial()
+                        ? 'warning'
+                        : ($record->trial_ends_at ? 'danger' : 'gray')),
                 TextColumn::make('created_at')
                     ->label('Dibuat')
                     ->dateTime('d M Y')

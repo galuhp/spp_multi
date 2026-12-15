@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\LisensiPaket;
 use App\Support\TenantContext;
 use BladeUI\Icons\Factory as IconFactory;
+use DutchCodingCompany\FilamentSocialite\Events\RegistrationNotEnabled;
+use Filament\Notifications\Notification;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         Blade::if('feature', fn (string $feature): bool => LisensiPaket::hasFeature($feature));
 
         $this->registerClientAccessListeners();
+        $this->registerSocialiteListeners();
     }
 
     protected function registerClientAccessListeners(): void
@@ -117,6 +120,23 @@ class AppServiceProvider extends ServiceProvider
                 );
             } catch (Throwable) {
             }
+        });
+    }
+
+    protected function registerSocialiteListeners(): void
+    {
+        Event::listen(RegistrationNotEnabled::class, function (RegistrationNotEnabled $event): void {
+            $email = $event->oauthUser->getEmail();
+            $message = filled($email)
+                ? "Akun dengan email {$email} tidak ditemukan di sistem. Hubungi admin sekolah untuk mendaftarkan email Anda."
+                : 'Akun Google Anda tidak ditemukan di sistem. Hubungi admin sekolah untuk mendaftarkan email Anda.';
+
+            Notification::make()
+                ->title('Akun tidak ditemukan')
+                ->body($message)
+                ->warning()
+                ->persistent()
+                ->send();
         });
     }
 }

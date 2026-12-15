@@ -18,7 +18,7 @@ class EnsureTenantInvoiceIsPaid
     {
         $tenant = Filament::getTenant();
 
-        if ($tenant instanceof Tenant && $tenant->hasOverdueInvoices()) {
+        if ($tenant instanceof Tenant && ! $tenant->isOnTrial() && ($tenant->hasOverdueInvoices() || $tenant->isTrialExpired())) {
             $routeName = $request->route()?->getName();
 
             if (
