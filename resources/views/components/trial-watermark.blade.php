@@ -1,7 +1,9 @@
 @props(['tenant' => null])
 
 @php
-    $resolvedTenant = $tenant ?? \Filament\Facades\Filament::getTenant();
+    $resolvedTenant = $tenant
+        ?? \Filament\Facades\Filament::getTenant()
+        ?? (($tenantId = \App\Support\TenantContext::id()) !== null ? \App\Models\Tenant::find($tenantId) : null);
 @endphp
 
 @if($resolvedTenant instanceof \App\Models\Tenant && $resolvedTenant->isOnTrial())
