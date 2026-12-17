@@ -59,7 +59,7 @@ if [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ]; then
     export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
     export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
     export RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT"
-    export RCLONE_CONFIG_R2_ACL="private"
+    export RCLONE_CONFIG_R2_REGION="auto"
     export RCLONE_CONFIG_R2_NO_CHECK_BUCKET="true"
 
     if [ -z "$RCLONE_REMOTE" ] && [ -n "${R2_BUCKET:-}" ]; then
@@ -139,12 +139,13 @@ if [ -n "$RCLONE_REMOTE" ]; then
 
     echo "[$(date '+%F %T')] ==> Upload ke Object Storage: $RCLONE_REMOTE/$STAMP"
     rclone copy "$TARGET" "$RCLONE_REMOTE/$STAMP" \
+        --s3-no-check-bucket \
         --transfers 4 \
         --retries 3 \
         --no-update-modtime
 
-    rclone delete "$RCLONE_REMOTE" --min-age "${REMOTE_RETENTION_DAYS}d"
-    rclone rmdirs "$RCLONE_REMOTE" --leave-root
+    rclone delete "$RCLONE_REMOTE" --s3-no-check-bucket --min-age "${REMOTE_RETENTION_DAYS}d"
+    rclone rmdirs "$RCLONE_REMOTE" --s3-no-check-bucket --leave-root || true
 else
     echo "[$(date '+%F %T')] ==> RCLONE_REMOTE / R2 belum diset; hanya backup lokal yang dibuat."
 fi
