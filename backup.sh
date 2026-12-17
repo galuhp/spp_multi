@@ -1,80 +1,122 @@
 #!/usr/bin/env bash
 #
-# Backup database and uploaded files.
+# Backup otomatis aplikasi & semua database di server ke lokal + Object Storage (rclone).
 #
-# Local backup:
+# Penggunaan manual:
 #   sudo bash backup.sh
 #
-# Offsite backup with restic:
-#   Create /etc/spp/backup.env (root, chmod 600) with at least:
+# Konfigurasi opsional via /etc/spp/backup.env (root, chmod 600):
+#   APP_PATH=/var/www/spp_multi
+#   BACKUP_DIR=/var/backups/spp_multi
+#   RCLONE_REMOTE=objstore:nama-bucket/spp_multi
+#   LOCAL_RETENTION_DAYS=7
+#   REMOTE_RETENTION_DAYS=30
 #
-#     RESTIC_REPOSITORY=s3:https://s3.us-west-004.backblazeb2.com/bucket-name
-#     RESTIC_PASSWORD_FILE=/etc/spp/restic-password
-#     AWS_ACCESS_KEY_ID=...
-#     AWS_SECRET_ACCESS_KEY=...
-#
-# Then run again. The cron entry created by provision.sh runs this nightly.
+# Cron harian (sudo crontab -e):
+#   0 2 * * * /bin/bash /var/www/spp_multi/backup.sh >> /var/log/spp-backup.log 2>&1
 #
 set -euo pipefail
+umask 077
 
-APP_ROOT="${APP_ROOT:-/var/www/spp}"
-
-if [ -f "$APP_ROOT/shared/deploy.env" ]; then
-    # shellcheck disable=SC1091
-    source "$APP_ROOT/shared/deploy.env"
-fi
-
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/spp}"
-RETENTION_DAYS="${RETENTION_DAYS:-14}"
-DB_NAME="${DB_NAME:-spp}"
-DB_CNF="$APP_ROOT/shared/.my.cnf"
-
-if [ ! -f "$DB_CNF" ]; then
-    echo "File $DB_CNF tidak ditemukan. Jalankan provision.sh dulu." >&2
-    exit 1
-fi
-
-mkdir -p "$BACKUP_DIR"
-chmod 700 "$BACKUP_DIR"
-
-DUMP="$BACKUP_DIR/spp-$(date +%F_%H%M%S).sql.gz"
-
-echo "==> Dump database"
-mariadb-dump \
-    --defaults-extra-file="$DB_CNF" \
-    --single-transaction \
-    --quick \
-    --routines \
-    --triggers \
-    "$DB_NAME" | gzip >"$DUMP"
-
-chmod 600 "$DUMP"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ -f /etc/spp/backup.env ]; then
     # shellcheck disable=SC1091
     source /etc/spp/backup.env
 fi
 
-if [ -n "${RESTIC_REPOSITORY:-}" ]; then
-    echo "==> Backup offsite dengan restic"
+APP_PATH="${APP_PATH:-$SCRIPT_DIR}"
+APP_PARENT="$(dirname "$APP_PATH")"
+APP_NAME="$(basename "$APP_PATH")"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/$APP_NAME}"
+RCLONE_REMOTE="${RCLONE_REMOTE:-}"
+LOCAL_RETENTION_DAYS="${LOCAL_RETENTION_DAYS:-7}"
+REMOTE_RETENTION_DAYS="${REMOTE_RETENTION_DAYS:-30}"
+DB_CNF="${DB_CNF:-}"
 
-    BACKUP_PATHS=("$DUMP" "$APP_ROOT/shared/storage/app")
+STAMP="$(date +%F_%H%M%S)"
+TARGET="$BACKUP_DIR/$STAMP"
 
-    if [ -f "$APP_ROOT/shared/.env" ]; then
-        BACKUP_PATHS+=("$APP_ROOT/shared/.env")
-    fi
-
-    restic backup "${BACKUP_PATHS[@]}" --tag spp
-
-    restic forget \
-        --keep-daily 14 \
-        --keep-weekly 8 \
-        --keep-monthly 6 \
-        --prune
+if command -v mariadb-dump >/dev/null 2>&1; then
+    DUMP_BIN="mariadb-dump"
+elif command -v mysqldump >/dev/null 2>&1; then
+    DUMP_BIN="mysqldump"
 else
-    echo "RESTIC_REPOSITORY belum diset; hanya backup lokal yang dibuat."
+    echo "Error: mariadb-dump atau mysqldump tidak ditemukan." >&2
+    exit 1
 fi
 
-find "$BACKUP_DIR" -type f -name 'spp-*.sql.gz' -mtime +"$RETENTION_DAYS" -delete
+if command -v mariadb >/dev/null 2>&1; then
+    MYSQL_BIN="mariadb"
+elif command -v mysql >/dev/null 2>&1; then
+    MYSQL_BIN="mysql"
+else
+    echo "Error: mariadb atau mysql client tidak ditemukan." >&2
+    exit 1
+fi
 
-echo "Backup selesai: $DUMP"
+MYSQL_ARGS=()
+if [ -n "$DB_CNF" ] && [ -f "$DB_CNF" ]; then
+    MYSQL_ARGS+=(--defaults-extra-file="$DB_CNF")
+fi
+
+mkdir -p "$TARGET/dbs"
+chmod 700 "$BACKUP_DIR" "$TARGET"
+
+echo "[$(date '+%F %T')] ==> Mulai backup: $APP_PATH -> $TARGET"
+
+# 1. Backup semua database di server (gabungan + per-database)
+echo "[$(date '+%F %T')] ==> Dump semua database"
+"$DUMP_BIN" "${MYSQL_ARGS[@]}" \
+    --all-databases \
+    --single-transaction \
+    --quick \
+    --routines \
+    --triggers \
+    --events \
+    | gzip > "$TARGET/all-databases.sql.gz"
+
+while IFS= read -r db; do
+    [ -z "$db" ] && continue
+    echo "    - Dump DB: $db"
+    "$DUMP_BIN" "${MYSQL_ARGS[@]}" \
+        --single-transaction \
+        --quick \
+        --routines \
+        --triggers \
+        "$db" | gzip > "$TARGET/dbs/${db}.sql.gz"
+done < <("$MYSQL_BIN" "${MYSQL_ARGS[@]}" -N -e "SHOW DATABASES;" | grep -Ev "^(information_schema|performance_schema|mysql|sys)$")
+
+# 2. Backup aplikasi (kode, .env, storage/app)
+echo "[$(date '+%F %T')] ==> Arsip aplikasi ($APP_NAME)"
+tar --exclude='vendor' \
+    --exclude='node_modules' \
+    --exclude='storage/framework/cache/*' \
+    --exclude='storage/framework/views/*' \
+    --exclude='storage/logs/*' \
+    -czf "$TARGET/app-${APP_NAME}.tar.gz" \
+    -C "$APP_PARENT" "$APP_NAME"
+
+# 3. Upload ke Object Storage via rclone (jika RCLONE_REMOTE diset)
+if [ -n "$RCLONE_REMOTE" ]; then
+    if ! command -v rclone >/dev/null 2>&1; then
+        echo "Error: rclone belum terinstall. Jalankan: sudo apt install -y rclone" >&2
+        exit 1
+    fi
+
+    echo "[$(date '+%F %T')] ==> Upload ke Object Storage: $RCLONE_REMOTE/$STAMP"
+    rclone copy "$TARGET" "$RCLONE_REMOTE/$STAMP" \
+        --transfers 4 \
+        --retries 3 \
+        --no-update-modtime
+
+    rclone delete "$RCLONE_REMOTE" --min-age "${REMOTE_RETENTION_DAYS}d"
+    rclone rmdirs "$RCLONE_REMOTE" --leave-root
+else
+    echo "[$(date '+%F %T')] ==> RCLONE_REMOTE belum diset; hanya backup lokal yang dibuat."
+fi
+
+# 4. Bersihkan backup lokal yang sudah melewati retensi
+find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +"$LOCAL_RETENTION_DAYS" -exec rm -rf {} +
+
+echo "[$(date '+%F %T')] ==> Backup selesai: $TARGET"
