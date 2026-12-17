@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 #
-# Backup otomatis aplikasi & semua database di server ke lokal + Object Storage (rclone).
+# Backup otomatis aplikasi & semua database di server ke lokal + Cloudflare R2 / Object Storage (rclone).
 #
 # Penggunaan manual:
 #   sudo bash backup.sh
 #
-# Konfigurasi opsional via /etc/spp/backup.env (root, chmod 600):
-#   APP_PATH=/var/www/spp_multi
-#   BACKUP_DIR=/var/backups/spp_multi
-#   RCLONE_REMOTE=objstore:nama-bucket/spp_multi
+# Konfigurasi via /etc/spp/backup.env (root, chmod 600):
+#
+#   # Opsi 1: Langsung isi kredensial Cloudflare R2 di backup.env (tanpa perlu rclone config):
+#   R2_ACCOUNT_ID=...
+#   R2_ACCESS_KEY_ID=...
+#   R2_SECRET_ACCESS_KEY=...
+#   R2_BUCKET=spp-backup
+#
+#   # Opsi 2: Pakai remote dari ~/.config/rclone/rclone.conf:
+#   RCLONE_REMOTE=r2:spp-backup/spp_multi
+#
+#   # Opsional:
 #   LOCAL_RETENTION_DAYS=7
 #   REMOTE_RETENTION_DAYS=30
 #
@@ -33,6 +41,31 @@ RCLONE_REMOTE="${RCLONE_REMOTE:-}"
 LOCAL_RETENTION_DAYS="${LOCAL_RETENTION_DAYS:-7}"
 REMOTE_RETENTION_DAYS="${REMOTE_RETENTION_DAYS:-30}"
 DB_CNF="${DB_CNF:-}"
+
+# Jika kredensial R2 diisi di backup.env, konfigurasikan remote rclone via env vars
+if [ -n "${R2_ACCESS_KEY_ID:-}" ] && [ -n "${R2_SECRET_ACCESS_KEY:-}" ]; then
+    R2_ENDPOINT="${R2_ENDPOINT:-}"
+    if [ -z "$R2_ENDPOINT" ] && [ -n "${R2_ACCOUNT_ID:-}" ]; then
+        R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+    fi
+
+    if [ -z "$R2_ENDPOINT" ]; then
+        echo "Error: R2_ACCOUNT_ID atau R2_ENDPOINT wajib diisi di /etc/spp/backup.env." >&2
+        exit 1
+    fi
+
+    export RCLONE_CONFIG_R2_TYPE="s3"
+    export RCLONE_CONFIG_R2_PROVIDER="Cloudflare"
+    export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+    export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+    export RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT"
+    export RCLONE_CONFIG_R2_ACL="private"
+    export RCLONE_CONFIG_R2_NO_CHECK_BUCKET="true"
+
+    if [ -z "$RCLONE_REMOTE" ] && [ -n "${R2_BUCKET:-}" ]; then
+        RCLONE_REMOTE="r2:${R2_BUCKET}/${APP_NAME}"
+    fi
+fi
 
 STAMP="$(date +%F_%H%M%S)"
 TARGET="$BACKUP_DIR/$STAMP"
@@ -113,7 +146,7 @@ if [ -n "$RCLONE_REMOTE" ]; then
     rclone delete "$RCLONE_REMOTE" --min-age "${REMOTE_RETENTION_DAYS}d"
     rclone rmdirs "$RCLONE_REMOTE" --leave-root
 else
-    echo "[$(date '+%F %T')] ==> RCLONE_REMOTE belum diset; hanya backup lokal yang dibuat."
+    echo "[$(date '+%F %T')] ==> RCLONE_REMOTE / R2 belum diset; hanya backup lokal yang dibuat."
 fi
 
 # 4. Bersihkan backup lokal yang sudah melewati retensi
